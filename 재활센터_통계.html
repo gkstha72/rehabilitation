@@ -6239,6 +6239,44 @@ function labelCodeMapAll() {
 // 퇴원 점검에서 그 칸의 담당을 찾는다.
 // 물리 · 작업 · 언어는 열 머리글이 담당이지만,
 // 통증 · 전기 · 메디페인은 담당이 행마다(왼쪽 열에) 적히므로 규칙이 다르다.
+// 퇴원 점검 회복기 등급 — 통계 집계(교차 검증)와 같은 규칙으로 칸 하나의 H 환자 등급을 정한다 (2026-11-30)
+//   취소선 · 부도 줄은 빼고(liveCellText) 센다.
+//   물리: 같은 칸에 다른 환자(M · G · F · C · CPM · H1)가 있거나 H 가 둘 이상이면 회Ⅱ, 혼자면 회Ⅲ.
+//         같은 이름 GR(로봇)과 짝인 H 는 회Ⅲ.
+//   작업 · 언어: H 가 둘 이상이면 회Ⅱ, 하나면 회Ⅲ (H1 · H2 표기 · CR(비) · (F) 는 세지 않음)
+//   → { 환자이름: "H2" | "H3" }
+function dischargeHGradeMap(gid, live) {
+    var out = {};
+    if (!live) return out;
+    var toks = live.replace(/\r?\n|\r/g," ").replace(/(도수)\s+(?=[가-힣])/g, "$1")
+                   .split(/[\s,]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if (gid === "ptGridTable") {
+        var cl = toks.map(function(t){ return { token:t, type:classifyPtToken(t) }; });
+        var hs = cl.filter(function(x){ return x.type === "H"; });
+        var grNames = {};
+        cl.forEach(function(x){ if (x.type === "GR") { var g = extractPtName(x.token, "GR"); if (g) grNames[g] = 1; } });
+        var unmatched = hs.filter(function(x){ var n = extractPtName(x.token, "H"); return n && !grNames[n]; }).length;
+        var other = cl.some(function(x){
+            return x.type === "MAT" || x.type === "GAIT" || x.type === "FES" || x.type === "COMPLEX" || x.type === "H1";
+        });
+        hs.forEach(function(x) {
+            var n = extractPtName(x.token, "H"); if (!n) return;
+            out[n] = grNames[n] ? "H3" : ((other || unmatched > 1) ? "H2" : "H3");
+        });
+        return out;
+    }
+    var hTok = toks.filter(function(t) {
+        var u = t.toUpperCase();
+        if (!/^H/.test(u) || /^H1[가-힣]/.test(u) || u.indexOf("H2") !== -1) return false;
+        if (u.indexOf("CR6(비") !== -1 || u.indexOf("CR7(비") !== -1 || u.indexOf("(F)") !== -1) return false;
+        return true;
+    });
+    hTok.forEach(function(t) {
+        var n = extractPtName(t, "H"); if (n) out[n] = hTok.length > 1 ? "H2" : "H3";
+    });
+    return out;
+}
+
 function dischargeWhoOf(gid, r, c, cols) {
     if (gid === "painGridTable") {
         var tc = (typeof painTherapistCols === "function") ? painTherapistCols() : [];
@@ -6387,6 +6425,9 @@ function dischargeWantOrder(sc, lblCodes) {
     if (!isHLabel && lblCodes[lb] && lblCodes[lb].length)
         return fmt(ORDER_NAMES[lb] || lb, compactCodeList(lblCodes[lb]));
     if (g === "물리") {
+        // 로봇(GR) 칸의 H 는 MM304 와 함께 [회Ⅲ]보행치료로 넘어간다
+        if (isHoe && !isH2 && /(^|[\s,+])GR/i.test(String(sc.cell||"")))
+            return fmt(pre + "보행치료", hCode("IM302001~016","IM30201~216","MM3022"));
         // (2026-11-21) 회Ⅱ 는 보행치료를 쓰지 않는다 — 보행 칸이어도 [회Ⅱ]매트및이동치료만 넘긴다
         if (isHoe && isH2) return fmt(pre + "매트및이동치료", hCode("IM301001~016","IM30101~116","MM3012"));
         if (/보행|워킹|런닝|클라|엑소|엔젤|모닝/.test(tok))
@@ -6439,15 +6480,21 @@ function analyzeDischargeLogic() {
                     var liveD  = lnsD.some(function(ln){ return !ln.s && textHasPatient(ln.text, nm); });
                     if (struckD && !liveD) continue;
                     var toks = v.replace(/\r?\n|\r/g," ").split(/[\s,]+/).filter(function(t){ return t && textHasPatient(t, nm); });
+                    // 회복기 등급은 통계 집계와 같은 규칙으로 (취소선 · 부도 줄 제외)
+                    var gradeMap = (g[0] === "ptGridTable" || g[0] === "otGridTable" || g[0] === "stGridTable")
+                                   ? dischargeHGradeMap(g[0], liveCellText(g[0], r, c, v)) : {};
                     toks.forEach(function(t) {
                         var who1 = dischargeWhoOf(g[0], r, c, cols);
                         var tm1  = slot[r] || "-";
                         function put(lb) {
-                            // 한 칸에 H 표기가 둘 이상이면 회Ⅱ(그룹), 하나면 회Ⅲ(1:1)
-                            var hCnt = (v.replace(/\r?\n|\r/g," ").split(/[\s,]+/)
-                                         .filter(function(x){ return /^H[가-힣]/.test(x) || /^H\d?[가-힣]/.test(x); })).length;
+                            // 표기 없는 H(H이름)는 칸 구성으로 등급을 정한다. H2 · H3 · H1 표기는 그대로.
+                            var tu = String(t).trim().toUpperCase();
+                            if ((lb === "H" || lb === "H3") && /^H[^123]/.test(tu)) {
+                                var gn = gradeMap[extractPtName(t, "H")];
+                                if (gn) lb = gn;
+                            }
                             sched.push({ grid: g[1], time: tm1, token: t, who: who1, label: lb || "",
-                                         hCount: hCnt, cell: v });
+                                         hCount: lb === "H2" ? 2 : 1, cell: v });
                         }
                         if (g[0] === "mtGridTable") { put(classifyMedipainCell(t)); return; }
 
@@ -6506,35 +6553,42 @@ function analyzeDischargeLogic() {
         //   담당 치료사를 우선으로 짝짓고(퇴원 환자는 아침에 몰아 넘겨 시간이 다를 수 있음),
         //   같은 담당이 여러 건이면 시간이 같은 것부터 맞춘다
         var rows = [];
-        function pick(sc, needTime, needWho) {
+        function pick(sc, needTime, needWho, needCode) {
+            var codes = lblCodes[sc.label] || [];
             for (var i = 0; i < acts.length; i++) {
                 var a = acts[i];
                 if (a.used) continue;
-                if (needWho && sc.who && sc.who.split("·").indexOf(a.who) === -1) continue;
+                // 담당을 모르는 칸은 담당 단계에서 짝짓지 않는다 (남의 액팅을 가져가지 않게)
+                if (needWho && (!sc.who || sc.who.split("·").indexOf(a.who) === -1)) continue;
                 if (needTime && a.time !== sc.time) continue;
-                if (!needWho) {
-                    var codes = lblCodes[sc.label] || [];
-                    if (codes.length === 0 || codes.indexOf(a.code) === -1) continue;
-                }
+                if (needCode && (codes.length === 0 || codes.indexOf(a.code) === -1)) continue;
                 a.used = true; return a;
             }
             return null;
         }
+        // 전기(FES) 시간표
+        //   회복기(H) → 물리 오더에 딸려 나가므로 따로 넘길 오더가 없다 (EMR 이 있으면 FES 액팅 대조용으로만 남김)
+        //   비회복기   → 기능적전기자극치료(MM1511 · MM1512)를 따로 넘긴다
+        // 작업치료의 COMPLEX(복합작업치료)는 따로 넘기는 오더가 없다
+        var live = [];
         sched.forEach(function(sc) {
-            // 전기(FES) 칸은 물리 오더에 딸려 나가는 자리라 따로 넘기는 오더가 없다.
-            // 별도 청구 처방(SSP 등)이 적힌 칸만 남긴다.
-            // 전기(FES) 칸은 따로 넘기는 오더가 없다.
-            // 다만 EMR을 붙였을 때는 FES 액팅을 받아내야 하므로 대조용으로만 남긴다.
-            // 전기(FES) 시간표
-            //   회복기(H) → 물리 오더에 딸려 나가므로 따로 넘길 오더가 없다
-            //   비회복기   → 기능적전기자극치료(MM1511 · MM1512)를 따로 넘긴다
             var isHoeTok = /^H/i.test(String(sc.token||"").trim());
-            var etOnly = (sc.grid === "전기" && isHoeTok &&
-                          (sc.label === "FES" || !(sc.label && lblCodes[sc.label] && lblCodes[sc.label].length)));
-            // 작업치료의 COMPLEX(복합작업치료)는 따로 넘기는 오더가 없다
-            if (sc.grid === "작업" && sc.label === "COMPLEX") etOnly = true;
-            if (etOnly && !hasEmr) return;
-            if (etOnly && !hasEmr) return;
+            sc.etOnly = (sc.grid === "전기" && isHoeTok &&
+                         (sc.label === "FES" || !(sc.label && lblCodes[sc.label] && lblCodes[sc.label].length)));
+            if (sc.grid === "작업" && sc.label === "COMPLEX") sc.etOnly = true;
+            if (sc.etOnly && !hasEmr) return;
+            live.push(sc);
+        });
+        // (2026-11-30) 한 건씩 차례로 짝지으면 앞 칸이 뒤 칸 담당의 액팅을 가져가
+        //   "담당 다름" · "시간 다름" 이 엉뚱하게 떴다. 단계별로 모든 칸을 먼저 돌린다.
+        //   ① 담당 + 시간 + 처방  ② 담당 + 시간  ③ 담당 + 처방  ④ 담당  ⑤ 처방만(담당 다름)
+        if (hasEmr) {
+            [[true,true,true],[true,true,false],[false,true,true],[false,true,false],[false,false,true]].forEach(function(st) {
+                live.forEach(function(sc) { if (!sc.hit) sc.hit = pick(sc, st[0], st[1], st[2]); });
+            });
+        }
+        live.forEach(function(sc) {
+            var etOnly = sc.etOnly;
             if (!hasEmr) {
                 rows.push({ grid: sc.grid, time: sc.time, token: sc.token, who: sc.who, label: sc.label,
                             want: etOnly ? "" : dischargeWantOrder(sc, lblCodes),
@@ -6542,7 +6596,7 @@ function analyzeDischargeLogic() {
                             note: (sc.who || "담당") + " 선생님이 " + sc.time + " 에 넘겨야 합니다" });
                 return;
             }
-            var hit = pick(sc, true, true) || pick(sc, false, true) || pick(sc, false, false);
+            var hit = sc.hit;
             var note = "";
             if (hit) {
                 note = "액팅됨";
@@ -6550,6 +6604,13 @@ function analyzeDischargeLogic() {
                     note = "담당 다름 — 시간표 " + sc.who + " / 액팅 " + hit.who + " · 담당자 확인 필요";
                 } else if (sc.time !== "-" && hit.time && hit.time !== sc.time) {
                     note = "시간 다름 — 시간표 " + sc.time + " / 액팅 " + hit.time;
+                }
+                // 회복기 등급 — 시간표(칸 구성으로 정한 회Ⅱ · 회Ⅲ)와 넘긴 슬립의 등급이 다르면 알린다
+                var GR_NM = { H1: "회Ⅰ", H2: "회Ⅱ", H3: "회Ⅲ" };
+                var mAct = String(hit.slip||"").match(/\[회(Ⅰ|Ⅱ|Ⅲ)\]/);
+                if (GR_NM[sc.label] && mAct && "회" + mAct[1] !== GR_NM[sc.label]) {
+                    var gNote = "등급 다름 — 시간표 " + GR_NM[sc.label] + " / 액팅 회" + mAct[1];
+                    note = (note === "액팅됨") ? gNote : note + " · " + gNote;
                 }
             } else {
                 note = "액팅 누락 — " + (sc.who || "담당") + " 선생님이 " + sc.time + " 에 넘겨야 합니다";
@@ -6600,17 +6661,19 @@ function analyzeDischargeLogic() {
                 " — 시간표 " + rows.length + "건 · EMR " + (rows.length - bad + extra.length) + "건" +
                 (bad ? " · <span style='color:#c0392b;'>넘겨야 할 건 " + bad + "</span>" : "") +
                 (extra.length ? " · <span style='color:#c0392b;'>취소·확인할 건 " + extra.length + "</span>" : "") +
-                (warn ? " · <span style='color:#c0392b;'>담당·시간 확인 " + warn + "</span>" : "") +
+                (warn ? " · <span style='color:#c0392b;'>담당·시간·등급 확인 " + warn + "</span>" : "") +
                 (pnMiss ? " · <span style='color:#c0392b;'>피노트 확인 " + pnMiss + "</span>" : "") +
                 (!bad && !extra.length && !warn ? " · <span style='color:#27ae60;'>모두 일치</span>" : "") +
                 (hasPn && !bad && !pnMiss ? " · <span style='color:#27ae60;'>피노트 완료</span>" : "") + "</h3>";
         html += "<div style='max-height:340px;overflow:auto;border:1px solid #ccc;border-radius:6px;'>";
         html += "<table class='result-table' id='dischargeTable_" + nm + "' style='table-layout:auto;margin-bottom:0;font-size:12.5px;'><thead><tr>";
-        ["시간표","시간","기입","담당","처방","넘길 오더","EMR 액팅","피노트","판정"].forEach(function(x){ html += "<th class='th-sub-label'>" + x + "</th>"; });
+        ["시간표","시간","기입","담당","처방","넘길 오더","EMR 액팅"].concat(hasPn ? ["피노트"] : []).concat(["판정"])
+            .forEach(function(x){ html += "<th class='th-sub-label'>" + x + "</th>"; });
         html += "</tr></thead><tbody>";
-        if (rows.length === 0 && extra.length === 0) html += "<tr><td colspan='9'>해당 환자의 시간표 배정이 없습니다.</td></tr>";
+        if (rows.length === 0 && extra.length === 0) html += "<tr><td colspan='" + (hasPn ? 9 : 8) + "'>해당 환자의 시간표 배정이 없습니다.</td></tr>";
         function pnCell(v) {
-            if (!hasPn || !v) return "<td>-</td>";
+            if (!hasPn) return "";
+            if (!v) return "<td>-</td>";
             if (v.ok) return "<td" + (v.stat === "대조제외" ? " style='color:#888;'>대상 아님" : ">✅") + "</td>";
             return "<td style='text-align:left;color:#c0392b;'><b>⚠️ " + v.stat + "</b><br>" + v.msg + "</td>";
         }
@@ -6680,7 +6743,10 @@ function dischargePnCfg() {
     } catch (e) {}
     return base;
 }
+// (2026-11-30) 퇴원 점검의 피노트 판정은 잠시 보류 — true 로 바꾸면 다시 켜진다
+var DISCHARGE_PN_ENABLED = false;
 function dischargePnRun(hasEmr) {
+    if (!DISCHARGE_PN_ENABLED) return null;
     if (!hasEmr || !window.PNEngine || !globalEmrRawRows) return null;
     var res;
     try { res = window.PNEngine.run(globalEmrRawRows, dischargePnCfg()); } catch (e) { return null; }

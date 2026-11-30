@@ -6428,6 +6428,12 @@ function dischargeWantOrder(sc, lblCodes) {
         // 로봇(GR) 칸의 H 는 MM304 와 함께 [회Ⅲ]보행치료로 넘어간다
         if (isHoe && !isH2 && /(^|[\s,+])GR/i.test(String(sc.cell||"")))
             return fmt(pre + "보행치료", hCode("IM302001~016","IM30201~216","MM3022"));
+        // (2026-11-30) 회Ⅱ FES 는 전기 칸과 이중으로 본다
+        //   평일: 같은 시간 전기 칸에 그 환자가 있으면 [회Ⅱ]기능적전기자극치료(IM151)
+        //   주말: 전기 칸이 따로 없고 개인 칸에 적으므로 매트 · FES 둘 다 안내
+        if (isHoe && isH2 && sc.withEt) return fmt("[회Ⅱ]기능적전기자극치료", "IM151");
+        if (isHoe && isH2 && sc.weekend)
+            return fmt(pre + "매트및이동치료", "IM30101~116") + "  또는  " + fmt("[회Ⅱ]기능적전기자극치료", "IM151");
         // (2026-11-21) 회Ⅱ 는 보행치료를 쓰지 않는다 — 보행 칸이어도 [회Ⅱ]매트및이동치료만 넘긴다
         if (isHoe && isH2) return fmt(pre + "매트및이동치료", hCode("IM301001~016","IM30101~116","MM3012"));
         if (/보행|워킹|런닝|클라|엑소|엔젤|모닝/.test(tok))
@@ -6571,6 +6577,14 @@ function analyzeDischargeLogic() {
         //   비회복기   → 기능적전기자극치료(MM1511 · MM1512)를 따로 넘긴다
         // 작업치료의 COMPLEX(복합작업치료)는 따로 넘기는 오더가 없다
         var live = [];
+        var isWeekendDay = /토요일|일요일|주말/.test(typeof schedDateText === "string" ? schedDateText : "");
+        sched.forEach(function(sc) {
+            // 물리 칸 — 같은 시간 전기 칸에도 그 환자가 있는지 (회Ⅱ FES 안내용)
+            if (sc.grid === "물리") {
+                sc.withEt = sched.some(function(x){ return x.grid === "전기" && x.time === sc.time; });
+                sc.weekend = isWeekendDay;
+            }
+        });
         sched.forEach(function(sc) {
             var isHoeTok = /^H/i.test(String(sc.token||"").trim());
             sc.etOnly = (sc.grid === "전기" && isHoeTok &&

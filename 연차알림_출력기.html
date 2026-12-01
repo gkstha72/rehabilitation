@@ -74,9 +74,19 @@
   .s-msg{font-size:19pt;line-height:1.55;font-weight:700;word-break:keep-all}
   .s-foot{font-size:10pt;color:#555;text-align:right}
 
+  .errbox{background:#fbeee8;border:1px solid #e6b9a6;color:var(--warn);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.6}
+  .errbox b{display:block;margin-bottom:2px}
+  input.miss{border-color:var(--warn);background:#fdf3ef}
+  button.primary:disabled{background:#9aa6a2;border-color:#9aa6a2;cursor:not-allowed;filter:none}
+  .printblock{display:none}
+  @page{size:210mm 297mm;margin:0}
   @media print{
-    @page{size:A4 portrait;margin:0}
-    body{background:#fff}
+    @page{size:210mm 297mm;margin:0}
+    html,body{margin:0!important;padding:0!important;width:210mm;background:#fff}
+    .page{width:210mm;height:296.5mm}
+    .slip{height:148.25mm}
+    body.invalid .preview{display:none!important}
+    body.invalid .printblock{display:block;padding:30mm 20mm;font-size:16pt;font-weight:700;text-align:center}
     .wrap{display:block;padding:0;max-width:none}
     .ctrl,.count,.empty,h1,.sub{display:none!important}
     .preview{display:block}
@@ -126,8 +136,10 @@
   </div>
 
   <div>
+    <div id="errs"></div>
     <p class="count" id="count"></p>
     <div class="preview" id="preview"></div>
+    <div class="printblock">입력이 빠진 항목이 있어 출력할 수 없습니다.<br>연차알림 출력기에서 빨간 칸을 채워 주세요.</div>
   </div>
 </div>
 
@@ -245,6 +257,25 @@ function render(){
     items=[...m.values()];
   }
 
+  // 필수 입력 확인
+  const errs=[];
+  if(!dates.length) errs.push("휴무 날짜를 1개 이상 추가하세요.");
+  if(!name) errs.push("치료사 이름을 입력하세요.");
+  $("name").classList.toggle("miss",!name);
+  let anyPt=false;
+  TIMES.forEach((t,i)=>{
+    const r=$("r"+i), p=$("p"+i), rv=r.value.trim(), pvv=p.value.trim();
+    r.classList.toggle("miss",!!pvv&&!rv); p.classList.toggle("miss",!!rv&&!pvv);
+    if(rv||pvv) anyPt=true;
+    if(rv&&!pvv) errs.push(`${t} 환자 성함이 빠졌습니다.`);
+    if(pvv&&!rv) errs.push(`${t} 호실이 빠졌습니다.`);
+  });
+  if(!anyPt) errs.push("시간표에 호실과 환자 성함을 1명 이상 입력하세요.");
+  const ok=!errs.length;
+  document.body.classList.toggle("invalid",!ok);
+  $("printBtn").disabled=!ok;
+  $("errs").innerHTML=ok?"":`<div class="errbox"><b>아래 항목을 채워야 인쇄할 수 있어요</b>${errs.map(esc).join("<br>")}</div>`;
+
   const pv=$("preview");
   if(!items.length){
     pv.innerHTML=`<div class="empty">왼쪽 시간표에 호실과 환자 성함을 입력하면<br>여기에 인쇄될 알림지가 나타납니다.</div>`;
@@ -279,14 +310,13 @@ function render(){
     html+=`<div class="page">${slip(items[i])}${items[i+1]?slip(items[i+1]):'<div class="slip blank"></div>'}</div>`;
   }
   pv.innerHTML=html;
-  $("count").innerHTML=`알림지 <b>${items.length}장</b> · A4 <b>${Math.ceil(items.length/2)}매</b> 인쇄`
-    +(!dates.length?` · <span style="color:var(--warn)">휴무 날짜를 추가하세요</span>`:"")+(!name?` · <span style="color:var(--warn)">치료사 이름을 입력하세요</span>`:"");
+  $("count").innerHTML=`알림지 <b>${items.length}장</b> · A4 1매에 2장씩 <b>${Math.ceil(items.length/2)}매</b> 인쇄`;
   save();
 }
 
 document.addEventListener("input",render);
 document.addEventListener("change",render);
-$("printBtn").onclick=()=>{render();window.print();};
+$("printBtn").onclick=()=>{render();if(document.body.classList.contains("invalid"))return;window.print();};
 $("clearBtn").onclick=()=>{TIMES.forEach((_,i)=>{$("r"+i).value="";$("p"+i).value="";});render();$("r0").focus();};
 render();
 </script>

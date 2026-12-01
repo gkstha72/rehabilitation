@@ -207,6 +207,698 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
   overflow-y:auto;
   padding:32px 40px 60px;
 }
+
+/* ========== 월별 테마 (12월: 크리스마스) ========== */
+
+/* 전체 톤 */
+body.month-12{
+  --bg:#f4ede0;
+  --surface:#fffbf2;
+  --line:#dcd4bf;
+  --line-soft:#ebe2cd;
+}
+
+/* 사이드바: 짙은 트리 그린 */
+body.month-12 .sidebar{
+  background:#1b4332 !important;
+}
+body.month-12 .sidebar-title{
+  color:#a9c2b3 !important;
+}
+body.month-12 .sidebar-divider{
+  border-top-color:rgba(255,255,255,0.14) !important;
+}
+
+/* 네비 항목 */
+body.month-12 .nav-item{
+  color:#e8ddc8;
+  border-left-color:transparent;
+}
+body.month-12 .nav-item:hover{
+  background:rgba(255,255,255,0.08);
+}
+/* 활성 상태: 크리스마스 레드 */
+body.month-12 .nav-item.active{
+  background:#9f2a2e !important;
+  color:#fff !important;
+  font-weight:700;
+  border-left-color:#d8c58a !important;
+}
+body.month-12 .nav-item.active .icon{
+  background:rgba(255,255,255,0.18) !important;
+  color:#fff !important;
+}
+
+/* 비활성 아이콘 통일 (어두운 사이드바에 밝게) */
+body.month-12 .nav-item .icon{
+  background:rgba(255,255,255,0.08);
+  color:#f5ecd4;
+}
+
+/* 섹션별 색상 점만 포인트로 (어두운 배경에 선명하게) */
+body.month-12 .section-home .dot{ background:#e8b86a }
+body.month-12 .section-work .dot{ background:#5fb28a }
+body.month-12 .section-check .dot{ background:#86d7a0 }
+body.month-12 .section-schedule .dot{ background:#e07268 }
+body.month-12 .section-eval .dot{ background:#e8c57a }
+body.month-12 .section-mgmt .dot{ background:#d08b93 }
+
+/* 간부용 배지도 톤 조정 */
+body.month-12 .mgmt-badge{
+  background:#d4a84b !important;
+  color:#2a1f0c !important;
+}
+
+/* 상단 헤더 */
+body.month-12 .top-header{
+  background:#fffbf2;
+  border-bottom-color:#dcd4bf;
+}
+body.month-12 .top-header .badge{
+  background:#f8dedb;
+  color:#8e2a1f;
+}
+
+/* 메뉴 버튼(모바일) */
+body.month-12 .menu-btn{ color:#1b4332 }
+
+/* 섹션 색상은 메인 영역에서 그대로 유지하되,
+   메인 영역 content에도 크리스마스 톤 적용 */
+
+/* 공지사항 헤더에 레드 세로 바 */
+body.month-12 .dash-card h3{
+  position:relative;
+  padding-left:14px;
+}
+body.month-12 .dash-card h3::before{
+  content:'';
+  position:absolute;
+  left:0;
+  top:1px;
+  bottom:3px;
+  width:3px;
+  background:#c0392b;
+  border-radius:2px;
+}
+body.month-12 .dash-card h3 .dot{ display:none }
+
+/* 대시보드 전용 배경 (근무안 iframe과 완전히 다른 느낌) */
+body.month-12 .dashboard{
+  background:
+    radial-gradient(ellipse 500px 300px at 15% 0%, rgba(192,57,43,0.07), transparent 70%),
+    radial-gradient(ellipse 600px 400px at 85% 100%, rgba(27,94,58,0.07), transparent 70%),
+    linear-gradient(180deg, #faf4e7 0%, #f4ede0 100%);
+  padding:40px 44px 60px;
+}
+
+/* 날짜를 포스터급으로 크게 */
+body.month-12 .dash-date{
+  font-size:72px;
+  font-weight:800;
+  letter-spacing:-3px;
+  line-height:0.95;
+  background:linear-gradient(135deg, #0d3b23 0%, #1b5e3a 50%, #c0392b 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+body.month-12 .dash-day{
+  font-size:18px;
+  color:#5a6b5f;
+  font-weight:700;
+  padding-bottom:10px;
+}
+body.month-12 .dash-greeting{
+  font-size:15px;
+  color:#4a5047;
+  font-weight:500;
+  padding-bottom:12px;
+}
+
+/* 크리스마스 히어로 배너 - 더 입체적으로 */
+.xmas-hero{
+  display:none;
+  position:relative;
+  background:
+    radial-gradient(circle at 80% 30%, rgba(255,210,140,0.18), transparent 50%),
+    linear-gradient(135deg, #1b5e3a 0%, #0d3b23 100%);
+  border-radius:20px;
+  padding:34px 36px;
+  margin-bottom:26px;
+  color:#fff;
+  overflow:hidden;
+  box-shadow:
+    0 2px 6px rgba(13, 59, 35, 0.12),
+    0 20px 50px rgba(13, 59, 35, 0.18);
+  min-height:150px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+body.month-12 .xmas-hero{ display:flex }
+
+/* 배경에 큰 반짝이 원들 */
+.xmas-hero::before{
+  content:'';
+  position:absolute;
+  right:-60px; top:-60px;
+  width:260px; height:260px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(212, 168, 75, 0.15) 0%, transparent 70%);
+  pointer-events:none;
+}
+.xmas-hero::after{
+  content:'';
+  position:absolute;
+  left:-40px; bottom:-40px;
+  width:160px; height:160px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(192, 57, 43, 0.12) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+/* 오른쪽 데코 이모지 묶음 */
+.xmas-hero-decor{
+  position:absolute;
+  right:28px; top:50%;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  pointer-events:none;
+}
+.xmas-hero-decor .d-item{
+  font-size:28px;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,0.25));
+}
+.xmas-hero-decor .d-item.big{
+  font-size:56px;
+  animation:bob 3.5s ease-in-out infinite;
+}
+.xmas-hero-decor .d-item.spin{
+  animation:spin 14s linear infinite;
+}
+@keyframes bob{
+  0%, 100% { transform:translateY(0) rotate(-6deg) }
+  50%      { transform:translateY(-6px) rotate(6deg) }
+}
+@keyframes spin{
+  from{ transform:rotate(0) }
+  to  { transform:rotate(360deg) }
+}
+
+.xmas-kicker{
+  letter-spacing:0.3em;
+  font-size:11px;
+  font-weight:700;
+  opacity:0.75;
+  margin-bottom:10px;
+  position:relative;
+}
+.xmas-kicker::before{
+  content:'';
+  display:inline-block;
+  width:22px;
+  height:1px;
+  background:rgba(255,255,255,0.5);
+  vertical-align:middle;
+  margin-right:10px;
+}
+.xmas-title{
+  font-size:32px;
+  font-weight:800;
+  letter-spacing:-0.8px;
+  margin-bottom:8px;
+  line-height:1.2;
+  position:relative;
+  max-width:60%;
+}
+.xmas-sub{
+  font-size:14px;
+  opacity:0.82;
+  position:relative;
+  max-width:60%;
+}
+
+/* 월 배지 (오른쪽 상단) */
+.month-pill{
+  display:none;
+  padding:7px 16px;
+  border-radius:999px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  font-size:13px;
+  color:var(--ink-soft);
+  align-items:center;
+  gap:7px;
+  margin-left:auto;
+  font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.month-pill::before{
+  content:'●';
+  color:#c0392b;
+  font-size:9px;
+}
+body.month-12 .month-pill{ display:inline-flex }
+
+/* 공지사항 카드를 포스터 카드처럼 */
+body.month-12 .dash-card{
+  border:none;
+  background:#fffbf2;
+  box-shadow:
+    0 1px 3px rgba(27,67,50,0.06),
+    0 10px 30px rgba(27,67,50,0.05);
+  border-radius:16px;
+  position:relative;
+  overflow:hidden;
+}
+body.month-12 .dash-card::before{
+  content:'';
+  position:absolute;
+  left:0; right:0; top:0;
+  height:4px;
+  background:linear-gradient(90deg, #c0392b 0%, #d4a84b 50%, #1b5e3a 100%);
+}
+body.month-12 .dash-card h3{
+  padding-top:4px;
+}
+
+/* 모바일 반응 */
+@media (max-width:768px){
+  body.month-12 .dashboard{ padding:24px 20px 40px }
+  body.month-12 .dash-date{ font-size:48px; letter-spacing:-2px }
+  body.month-12 .xmas-title{ font-size:24px; max-width:100% }
+  body.month-12 .xmas-sub{ max-width:100% }
+  .xmas-hero-decor{ right:12px }
+  .xmas-hero-decor .d-item.big{ font-size:38px }
+  .xmas-hero-decor .d-item{ font-size:20px }
+}
+
+/* 눈송이 */
+.snow-container{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:5;
+  display:none;
+}
+body[class*="month-"] .snow-container{ display:block }
+
+
+.snowflake{
+  position:absolute;
+  top:-10%;
+  color:#fff;
+  text-shadow:0 0 8px rgba(180,210,255,.9), 0 0 2px rgba(255,255,255,.8);
+  user-select:none;
+  animation:snowfall linear infinite;
+  will-change:transform;
+}
+@keyframes snowfall{
+  0%   { transform:translate3d(0, -10vh, 0) rotate(0) }
+  100% { transform:translate3d(40px, 110vh, 0) rotate(360deg) }
+}
+
+/* 12월 대시보드 포인트 장식 */
+body.month-12 .dashboard{
+  background:
+    radial-gradient(ellipse 600px 300px at top left, rgba(200, 30, 45, 0.05), transparent 70%),
+    radial-gradient(ellipse 500px 300px at bottom right, rgba(20, 120, 70, 0.06), transparent 70%);
+}
+body.month-12 .dash-date::after{
+  content:' 🎄';
+  font-size:30px;
+  margin-left:6px;
+  display:inline-block;
+  animation:wiggle 3s ease-in-out infinite;
+}
+@keyframes wiggle{
+  0%, 100% { transform:rotate(-4deg) }
+  50%      { transform:rotate(6deg) }
+}
+body.month-12 .dash-greeting::before{
+  content:'🎅 ';
+}
+body.month-12 .dash-card h3 .dot{
+  background:#c0392b !important;
+  box-shadow:0 0 0 3px rgba(192,57,43,.15);
+}
+
+/* ============================================================
+   1~11월 테마 (12월 공식 재사용: 어두운 사이드바 + 밝은 활성)
+   ============================================================ */
+
+/* 공통: 테마 있는 달 */
+body[class*="month-"] .sidebar{
+  background:var(--t-sidebar, var(--sidebar-bg)) !important;
+}
+body[class*="month-"] .sidebar-title{
+  color:var(--t-title, var(--ink-mute)) !important;
+}
+body[class*="month-"] .sidebar-divider{
+  border-top-color:rgba(255,255,255,0.14) !important;
+}
+body[class*="month-"] .nav-item{
+  color:var(--t-nav-fg, var(--ink));
+}
+body[class*="month-"] .nav-item:hover{
+  background:rgba(255,255,255,0.08);
+}
+body[class*="month-"] .nav-item.active{
+  background:var(--t-active, var(--surface)) !important;
+  color:#fff !important;
+  font-weight:700;
+  border-left-color:var(--t-active-border, var(--ink)) !important;
+}
+body[class*="month-"] .nav-item.active .icon{
+  background:rgba(255,255,255,0.18) !important;
+  color:#fff !important;
+}
+body[class*="month-"] .nav-item .icon{
+  background:rgba(255,255,255,0.08);
+  color:var(--t-icon, #f5ecd4);
+}
+body[class*="month-"] .top-header .badge{
+  background:var(--t-badge-bg, var(--line-soft));
+  color:var(--t-badge-fg, var(--ink-soft));
+}
+body[class*="month-"] .menu-btn{ color:var(--t-sidebar, var(--ink)) }
+body[class*="month-"] .mgmt-badge{
+  background:var(--t-mgmt-bg, var(--cat-mgmt)) !important;
+  color:var(--t-mgmt-fg, #fff) !important;
+}
+
+/* 섹션 dot 점: 어두운 사이드바에 선명하게 */
+body[class*="month-"] .section-home .dot{ background:var(--t-dot-1, #e8b86a) }
+body[class*="month-"] .section-work .dot{ background:var(--t-dot-2, #5fb28a) }
+body[class*="month-"] .section-check .dot{ background:var(--t-dot-3, #86d7a0) }
+body[class*="month-"] .section-schedule .dot{ background:var(--t-dot-4, #e07268) }
+body[class*="month-"] .section-eval .dot{ background:var(--t-dot-5, #e8c57a) }
+body[class*="month-"] .section-mgmt .dot{ background:var(--t-dot-6, #d08b93) }
+
+/* 대시보드 */
+body[class*="month-"] .dashboard{
+  background:var(--t-bg, var(--bg));
+  padding:40px 44px 60px;
+}
+body[class*="month-"] .dash-date{
+  font-size:72px;
+  font-weight:800;
+  letter-spacing:-3px;
+  line-height:0.95;
+  background:var(--t-date-grad, linear-gradient(135deg, var(--ink) 0%, var(--ink-soft) 100%));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+body[class*="month-"] .dash-date::after{
+  content:var(--t-date-icon, '');
+  font-size:30px;
+  margin-left:6px;
+  display:inline-block;
+  animation:wiggle 3s ease-in-out infinite;
+}
+body[class*="month-"] .dash-greeting::before{
+  content:var(--t-greet-icon, '');
+}
+body[class*="month-"] .dash-card{
+  border:none;
+  background:#fffbf2;
+  box-shadow:0 1px 3px rgba(0,0,0,0.06), 0 10px 30px rgba(0,0,0,0.05);
+  border-radius:16px;
+  position:relative;
+  overflow:hidden;
+}
+body[class*="month-"] .dash-card::before{
+  content:'';
+  position:absolute;
+  left:0; right:0; top:0;
+  height:4px;
+  background:var(--t-stripe, linear-gradient(90deg, var(--cat-work), var(--cat-schedule), var(--cat-eval)));
+}
+body[class*="month-"] .dash-card h3{
+  padding-top:4px;
+  padding-left:14px;
+  position:relative;
+}
+body[class*="month-"] .dash-card h3::before{
+  content:'';
+  position:absolute;
+  left:0; top:1px; bottom:3px;
+  width:3px;
+  background:var(--t-accent, var(--ink));
+  border-radius:2px;
+}
+body[class*="month-"] .dash-card h3 .dot{ display:none }
+
+/* 월 배지 */
+body[class*="month-"] .month-pill{ display:inline-flex }
+.month-pill{
+  display:none;
+  padding:7px 16px;
+  border-radius:999px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  font-size:13px;
+  color:var(--ink-soft);
+  align-items:center;
+  gap:7px;
+  margin-left:auto;
+  font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.month-pill::before{
+  content:'●';
+  color:var(--t-accent, #c0392b);
+  font-size:9px;
+}
+
+/* ============================================================
+   월별 변수 정의
+   ============================================================ */
+
+/* 1월 — 새해·해돋이 (네이비 + 골드) */
+body.month-1{
+  --t-bg:#f4f1e7;
+  --t-sidebar:#1a2847;
+  --t-title:#a9b4cf;
+  --t-nav-fg:#e8ddc8;
+  --t-icon:#f0e5c8;
+  --t-active:#c89b3c;
+  --t-active-border:#f5c876;
+  --t-badge-bg:#fef0d5;
+  --t-badge-fg:#8a6b1c;
+  --t-mgmt-bg:#c89b3c; --t-mgmt-fg:#1a2847;
+  --t-date-grad:linear-gradient(135deg, #1a2847 0%, #4a6fa5 50%, #d4a84b 100%);
+  --t-stripe:linear-gradient(90deg, #1a2847 0%, #c89b3c 50%, #e8b86a 100%);
+  --t-accent:#c89b3c;
+  --t-date-icon:' 🌅';
+  --t-greet-icon:'🎊 ';
+  --t-dot-1:#f0c674; --t-dot-2:#7ca3d6; --t-dot-3:#9ec0e0; --t-dot-4:#d4a84b; --t-dot-5:#c8a86a; --t-dot-6:#a088b8;
+}
+
+/* 2월 — 설날·홍매화 (와인 + 골드) */
+body.month-2{
+  --t-bg:#faf2ec;
+  --t-sidebar:#5e1f2a;
+  --t-title:#d0a8ad;
+  --t-nav-fg:#f5e6d8;
+  --t-icon:#f8ddc8;
+  --t-active:#d4a84b;
+  --t-active-border:#f5c876;
+  --t-badge-bg:#f8e8d8;
+  --t-badge-fg:#5e1f2a;
+  --t-mgmt-bg:#d4a84b; --t-mgmt-fg:#5e1f2a;
+  --t-date-grad:linear-gradient(135deg, #5e1f2a 0%, #a03540 50%, #d4a84b 100%);
+  --t-stripe:linear-gradient(90deg, #5e1f2a 0%, #d4a84b 50%, #f5c876 100%);
+  --t-accent:#d4a84b;
+  --t-date-icon:' 💮';
+  --t-greet-icon:'🏮 ';
+  --t-dot-1:#f0c674; --t-dot-2:#e895a8; --t-dot-3:#d4a84b; --t-dot-4:#e07268; --t-dot-5:#e8c57a; --t-dot-6:#c89bb0;
+}
+
+/* 3월 — 봄·벚꽃 (딥 로즈 + 체리 블라썸) */
+body.month-3{
+  --t-bg:#faeef0;
+  --t-sidebar:#6b2e3f;
+  --t-title:#d8a8b4;
+  --t-nav-fg:#f8e0e5;
+  --t-icon:#f8d5dd;
+  --t-active:#e884a3;
+  --t-active-border:#f8b3c5;
+  --t-badge-bg:#f8dde3;
+  --t-badge-fg:#6b2e3f;
+  --t-mgmt-bg:#e884a3; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #6b2e3f 0%, #d85a7f 50%, #f8a3b8 100%);
+  --t-stripe:linear-gradient(90deg, #6b2e3f 0%, #e884a3 50%, #f8b3c5 100%);
+  --t-accent:#e884a3;
+  --t-date-icon:' 🌸';
+  --t-greet-icon:'🦋 ';
+  --t-dot-1:#f8b3c5; --t-dot-2:#a8d8b8; --t-dot-3:#90c89e; --t-dot-4:#e895a8; --t-dot-5:#f0c0ce; --t-dot-6:#c8a0b4;
+}
+
+/* 4월 — 봄·유채 (그래스 그린 + 옐로우) */
+body.month-4{
+  --t-bg:#f6f8e8;
+  --t-sidebar:#3a6b2e;
+  --t-title:#b0ccaa;
+  --t-nav-fg:#f0f5e0;
+  --t-icon:#f0e8c8;
+  --t-active:#f1c232;
+  --t-active-border:#f8dc6a;
+  --t-badge-bg:#faf1c8;
+  --t-badge-fg:#3a6b2e;
+  --t-mgmt-bg:#f1c232; --t-mgmt-fg:#3a6b2e;
+  --t-date-grad:linear-gradient(135deg, #3a6b2e 0%, #88a850 50%, #f1c232 100%);
+  --t-stripe:linear-gradient(90deg, #3a6b2e 0%, #f1c232 50%, #f8dc6a 100%);
+  --t-accent:#f1c232;
+  --t-date-icon:' 🌼';
+  --t-greet-icon:'🌷 ';
+  --t-dot-1:#f8dc6a; --t-dot-2:#a8d890; --t-dot-3:#b8e0a0; --t-dot-4:#f1c232; --t-dot-5:#e8d868; --t-dot-6:#c8b8a0;
+}
+
+/* 5월 — 신록·가정의 달 (신록 그린 + 카네이션 레드) */
+body.month-5{
+  --t-bg:#f0f5ed;
+  --t-sidebar:#2d5f3f;
+  --t-title:#a8c5b0;
+  --t-nav-fg:#f0f0e0;
+  --t-icon:#f0e0d8;
+  --t-active:#d85a6b;
+  --t-active-border:#f08595;
+  --t-badge-bg:#f8dde0;
+  --t-badge-fg:#2d5f3f;
+  --t-mgmt-bg:#d85a6b; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #2d5f3f 0%, #7ab088 50%, #d85a6b 100%);
+  --t-stripe:linear-gradient(90deg, #2d5f3f 0%, #d85a6b 50%, #f08595 100%);
+  --t-accent:#d85a6b;
+  --t-date-icon:' 🌿';
+  --t-greet-icon:'💐 ';
+  --t-dot-1:#f0e5a0; --t-dot-2:#88c898; --t-dot-3:#a8d8b0; --t-dot-4:#e895a0; --t-dot-5:#e8c878; --t-dot-6:#c89ba8;
+}
+
+/* 6월 — 초여름·수국 (미드나잇 블루 + 바이올렛) */
+body.month-6{
+  --t-bg:#edeff5;
+  --t-sidebar:#1e3a5f;
+  --t-title:#a8b5cc;
+  --t-nav-fg:#e8e8f5;
+  --t-icon:#dce8f5;
+  --t-active:#9b7bc4;
+  --t-active-border:#c0a3e0;
+  --t-badge-bg:#e8dcf5;
+  --t-badge-fg:#1e3a5f;
+  --t-mgmt-bg:#9b7bc4; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #1e3a5f 0%, #5a7fab 50%, #9b7bc4 100%);
+  --t-stripe:linear-gradient(90deg, #1e3a5f 0%, #9b7bc4 50%, #c0a3e0 100%);
+  --t-accent:#9b7bc4;
+  --t-date-icon:' 💠';
+  --t-greet-icon:'☔ ';
+  --t-dot-1:#c0a3e0; --t-dot-2:#88a8d0; --t-dot-3:#a0c0e0; --t-dot-4:#9b7bc4; --t-dot-5:#b89bd0; --t-dot-6:#a088b8;
+}
+
+/* 7월 — 바다·여름 (코발트 블루 + 코랄) */
+body.month-7{
+  --t-bg:#eaf2f5;
+  --t-sidebar:#174e7a;
+  --t-title:#a0c0d5;
+  --t-nav-fg:#e8f0f5;
+  --t-icon:#f5e0d8;
+  --t-active:#ff7a68;
+  --t-active-border:#ffa898;
+  --t-badge-bg:#ffe0d8;
+  --t-badge-fg:#174e7a;
+  --t-mgmt-bg:#ff7a68; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #174e7a 0%, #4a9bc4 50%, #ff7a68 100%);
+  --t-stripe:linear-gradient(90deg, #174e7a 0%, #ff7a68 50%, #ffa898 100%);
+  --t-accent:#ff7a68;
+  --t-date-icon:' 🌊';
+  --t-greet-icon:'☀️ ';
+  --t-dot-1:#ffa898; --t-dot-2:#88c0d0; --t-dot-3:#a0d0e0; --t-dot-4:#ff8870; --t-dot-5:#f0c878; --t-dot-6:#c8a8b8;
+}
+
+/* 8월 — 한여름·해바라기 (딥 그린 + 해바라기 옐로우) */
+body.month-8{
+  --t-bg:#f2f5ea;
+  --t-sidebar:#1f5236;
+  --t-title:#a5c3b0;
+  --t-nav-fg:#f0f5e5;
+  --t-icon:#faedc8;
+  --t-active:#f5b935;
+  --t-active-border:#f8d070;
+  --t-badge-bg:#fbeeb8;
+  --t-badge-fg:#1f5236;
+  --t-mgmt-bg:#f5b935; --t-mgmt-fg:#1f5236;
+  --t-date-grad:linear-gradient(135deg, #1f5236 0%, #7ca885 50%, #f5b935 100%);
+  --t-stripe:linear-gradient(90deg, #1f5236 0%, #f5b935 50%, #f8d070 100%);
+  --t-accent:#f5b935;
+  --t-date-icon:' 🌻';
+  --t-greet-icon:'🍉 ';
+  --t-dot-1:#f8d070; --t-dot-2:#80c898; --t-dot-3:#a0d8a8; --t-dot-4:#f5b935; --t-dot-5:#f0c878; --t-dot-6:#c8b088;
+}
+
+/* 9월 — 초가을·추석 (올리브 머스타드 + 다홍) */
+body.month-9{
+  --t-bg:#f5f1e5;
+  --t-sidebar:#5c5223;
+  --t-title:#c0b890;
+  --t-nav-fg:#f5ecd0;
+  --t-icon:#f5d8c0;
+  --t-active:#d45a3b;
+  --t-active-border:#e08870;
+  --t-badge-bg:#f5d8c8;
+  --t-badge-fg:#5c5223;
+  --t-mgmt-bg:#d45a3b; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #5c5223 0%, #a89548 50%, #d45a3b 100%);
+  --t-stripe:linear-gradient(90deg, #5c5223 0%, #d45a3b 50%, #e08870 100%);
+  --t-accent:#d45a3b;
+  --t-date-icon:' 🌕';
+  --t-greet-icon:'🎑 ';
+  --t-dot-1:#f0c874; --t-dot-2:#c0a858; --t-dot-3:#d8c070; --t-dot-4:#e07858; --t-dot-5:#e8c570; --t-dot-6:#c89878;
+}
+
+/* 10월 — 가을·단풍 (밤색 + 호박 오렌지) */
+body.month-10{
+  --t-bg:#f5ede0;
+  --t-sidebar:#5b3626;
+  --t-title:#c8a898;
+  --t-nav-fg:#f5e5d0;
+  --t-icon:#f5d8b0;
+  --t-active:#e67e22;
+  --t-active-border:#f0a868;
+  --t-badge-bg:#f8dcb8;
+  --t-badge-fg:#5b3626;
+  --t-mgmt-bg:#e67e22; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #5b3626 0%, #a85d2c 50%, #e67e22 100%);
+  --t-stripe:linear-gradient(90deg, #5b3626 0%, #e67e22 50%, #f0a868 100%);
+  --t-accent:#e67e22;
+  --t-date-icon:' 🍁';
+  --t-greet-icon:'🍂 ';
+  --t-dot-1:#f0b868; --t-dot-2:#c08858; --t-dot-3:#d8a070; --t-dot-4:#e67e22; --t-dot-5:#e8b868; --t-dot-6:#b88068;
+}
+
+/* 11월 — 늦가을·낙엽 (테라코타 + 은행잎 골드) */
+body.month-11{
+  --t-bg:#f4ebe0;
+  --t-sidebar:#7a3520;
+  --t-title:#d0a898;
+  --t-nav-fg:#f5e0cd;
+  --t-icon:#f5d8a8;
+  --t-active:#d4a319;
+  --t-active-border:#e8c050;
+  --t-badge-bg:#f5e3b8;
+  --t-badge-fg:#7a3520;
+  --t-mgmt-bg:#d4a319; --t-mgmt-fg:#fff;
+  --t-date-grad:linear-gradient(135deg, #7a3520 0%, #c06840 50%, #d4a319 100%);
+  --t-stripe:linear-gradient(90deg, #7a3520 0%, #d4a319 50%, #e8c050 100%);
+  --t-accent:#d4a319;
+  --t-date-icon:' 🍂';
+  --t-greet-icon:'☕ ';
+  --t-dot-1:#e8c050; --t-dot-2:#b88060; --t-dot-3:#d4a070; --t-dot-4:#d48040; --t-dot-5:#d4a319; --t-dot-6:#b87858;
+}
+
 .dash-header{
   display:flex;
   align-items:flex-end;
@@ -727,7 +1419,6 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
       <button class="nav-item" data-tool="pnote"><span class="icon">🔎</span><span class="label">피노트 점검기</span></button>
       <button class="nav-item" data-tool="roster"><span class="icon">📝</span><span class="label">전체 근무표 생성기</span></button>
       <button class="nav-item" data-tool="verify"><span class="icon">✅</span><span class="label">주말시간표 사전검증</span></button>
-      <button class="nav-item" data-tool="board"><span class="icon">📌</span><span class="label">주임 업무 보드</span></button>
     </div>
 
   </aside>
@@ -737,10 +1428,13 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
   <main class="main">
 
     <div class="dashboard" id="dashboard">
+      <div class="snow-container" id="snowContainer" aria-hidden="true"></div>
+
       <div class="dash-header">
         <div class="dash-date" id="dashDate"></div>
         <div class="dash-day" id="dashDay"></div>
         <div class="dash-greeting" id="dashGreeting"></div>
+        <span class="month-pill" id="monthPill"></span>
       </div>
 
       <div id="dashBannerContainer" style="display:none"></div>
@@ -845,8 +1539,7 @@ const TOOLS = {
   verify: { title: '주말시간표 사전검증', url: '주말시간표_사전검증.html' },
   pnote: { title: '피노트 점검기', url: '피노트_점검기.html' },
   roster: { title: '전체 근무표 생성기', url: '전체근무표_생성기.html' },
-  stat: { title: '통계 프로그램', url: '재활센터_통계.html' },
-  board: { title: '주임 업무 보드', url: 'https://claude.ai/artifact/WCZxQB2gEzRDR8EGFBP3HR', openInNewTab: true }
+  stat: { title: '통계 프로그램', url: '재활센터_통계.html' }
 };
 
 // ==========================================
@@ -1010,8 +1703,7 @@ function renderUrlEditList() {
     verify: {label: '간부용', color: 'var(--cat-mgmt)'},
     pnote: {label: '간부용', color: 'var(--cat-mgmt)'},
     roster: {label: '간부용', color: 'var(--cat-mgmt)'},
-    stat: {label: '간부용', color: 'var(--cat-mgmt)'},
-    board: {label: '간부용', color: 'var(--cat-mgmt)'}
+    stat: {label: '간부용', color: 'var(--cat-mgmt)'}
   };
 
   list.innerHTML = keys.map(key => {
@@ -1182,23 +1874,107 @@ document.getElementById('pwInput').addEventListener('keydown', (e) => {
 
 // --- Dashboard ---
 
+// 월별 떨어지는 아이템 설정
+const MONTH_FALL = {
+  1:  { items: ['✨','⭐','·'],             count: 25, size: [8, 20],  opacity: [0.4, 0.8] },
+  2:  { items: ['💮','🌸','·'],            count: 18, size: [10, 22], opacity: [0.5, 0.9] },
+  3:  { items: ['🌸','🌺','🌸'],           count: 30, size: [14, 24], opacity: [0.6, 0.95] },
+  4:  { items: ['🌼','🌷','🌸'],           count: 22, size: [12, 22], opacity: [0.6, 0.9] },
+  5:  { items: ['🌿','🍃','🌱'],           count: 20, size: [12, 22], opacity: [0.5, 0.85] },
+  6:  { items: ['💧','·','💦'],           count: 30, size: [8, 18],  opacity: [0.4, 0.75] },
+  7:  { items: ['☀','·'],                 count: 15, size: [10, 20], opacity: [0.3, 0.6] },
+  8:  { items: ['·','✦'],                 count: 15, size: [6, 14],  opacity: [0.3, 0.6] },
+  9:  { items: ['🌾','·'],                count: 18, size: [12, 20], opacity: [0.5, 0.8] },
+  10: { items: ['🍁','🍂','🍁'],           count: 25, size: [14, 26], opacity: [0.6, 0.95] },
+  11: { items: ['🍂','🍁','🌾'],           count: 25, size: [14, 24], opacity: [0.55, 0.9] },
+  12: { items: ['❄','❅','❆','✻','✦'],      count: 35, size: [10, 30], opacity: [0.4, 0.9] }
+};
+
+function applyMonthTheme(month) {
+  // 기존 month-* 클래스 제거 후 이번 달 클래스만 추가
+  for (let i = 1; i <= 12; i++) {
+    document.body.classList.remove('month-' + i);
+  }
+  document.body.classList.add('month-' + month);
+
+  createFallItems(month);
+}
+
+function createFallItems(month) {
+  const c = document.getElementById('snowContainer');
+  if (!c) return;
+  c.innerHTML = '';
+
+  const cfg = MONTH_FALL[month];
+  if (!cfg) { c.style.display = 'none'; return; }
+  c.style.display = 'block';
+
+  const [minSize, maxSize] = cfg.size;
+  const [minOp, maxOp] = cfg.opacity;
+
+  for (let i = 0; i < cfg.count; i++) {
+    const s = document.createElement('div');
+    s.className = 'snowflake';
+    s.textContent = cfg.items[Math.floor(Math.random() * cfg.items.length)];
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = (minSize + Math.random() * (maxSize - minSize)) + 'px';
+    s.style.animationDuration = (9 + Math.random() * 11) + 's';
+    s.style.animationDelay = -(Math.random() * 20) + 's';
+    s.style.opacity = minOp + Math.random() * (maxOp - minOp);
+    // 가을 낙엽은 바닥까지 떨어지면서 좀 더 넓게 흩어지도록
+    if (month === 10 || month === 11) {
+      s.style.filter = 'drop-shadow(0 2px 3px rgba(0,0,0,0.15))';
+    }
+    c.appendChild(s);
+  }
+}
+
 function renderDashboard() {
   const now = new Date();
-  const m = now.getMonth() + 1;
+  let m = now.getMonth() + 1;
   const d = now.getDate();
   const dow = now.getDay();
+
+  // URL 파라미터로 테마 미리보기 (?month=3 등)
+  const params = new URLSearchParams(window.location.search);
+  const forcedMonth = parseInt(params.get('month'), 10);
+  const themeMonth = (forcedMonth >= 1 && forcedMonth <= 12) ? forcedMonth : m;
+  applyMonthTheme(themeMonth);
 
   document.getElementById('dashDate').textContent = `${m}월 ${d}일`;
   const dayEl = document.getElementById('dashDay');
   dayEl.textContent = DAY_NAMES[dow];
   dayEl.classList.toggle('weekend', dow === 0 || dow === 6);
 
+  const pill = document.getElementById('monthPill');
+  if (pill) pill.textContent = `${now.getFullYear()}년 ${m}월`;
+
   const hour = now.getHours();
-  let greeting;
-  if (hour < 11) greeting = '좋은 아침이에요';
-  else if (hour < 14) greeting = '점심 잘 챙기세요';
-  else if (hour < 18) greeting = '오후도 파이팅';
-  else greeting = '오늘도 수고 많으셨어요';
+  const timeSlot = hour < 11 ? 'morning' : hour < 14 ? 'lunch' : hour < 18 ? 'afternoon' : 'evening';
+
+  // 월별 인사말
+  const MONTH_GREET = {
+    1:  { morning:'새해 복 많이 받으세요', lunch:'점심 든든히', afternoon:'1월도 파이팅', evening:'오늘도 수고 많으셨어요' },
+    2:  { morning:'포근한 아침이에요', lunch:'점심 잘 챙기세요', afternoon:'봄이 오고 있어요', evening:'오늘도 수고 많으셨어요' },
+    3:  { morning:'봄바람 속에 좋은 하루', lunch:'점심 잘 챙기세요', afternoon:'봄 햇살 좋아요', evening:'새 학기도 수고 많으셨어요' },
+    4:  { morning:'완연한 봄 아침', lunch:'점심 잘 챙기세요', afternoon:'싱그러운 오후', evening:'오늘도 수고 많으셨어요' },
+    5:  { morning:'싱그러운 5월 아침', lunch:'점심 잘 챙기세요', afternoon:'신록이 좋아요', evening:'가족과 따뜻한 저녁' },
+    6:  { morning:'촉촉한 아침이에요', lunch:'점심 잘 챙기세요', afternoon:'비 오는 날 포근하게', evening:'장마철 몸조심' },
+    7:  { morning:'시원한 아침', lunch:'점심 잘 챙기세요', afternoon:'더위 조심하세요', evening:'시원한 저녁 되세요' },
+    8:  { morning:'뜨거운 여름 아침', lunch:'점심 든든히', afternoon:'더위 조심하세요', evening:'시원한 저녁 되세요' },
+    9:  { morning:'선선한 가을 아침', lunch:'점심 잘 챙기세요', afternoon:'풍성한 오후', evening:'달 예쁜 저녁' },
+    10: { morning:'선선한 가을 아침', lunch:'점심 잘 챙기세요', afternoon:'단풍 참 곱네요', evening:'오늘도 수고 많으셨어요' },
+    11: { morning:'쌀쌀한 아침, 따뜻하게', lunch:'점심 든든히', afternoon:'차 한잔 어떠세요', evening:'오늘도 수고 많으셨어요' },
+    12: { morning:'포근한 겨울 아침이에요', lunch:'점심 든든히 드세요', afternoon:'12월도 파이팅', evening:'오늘도 수고 많으셨어요' }
+  };
+  let greeting = MONTH_GREET[themeMonth][timeSlot];
+  // 특별 날짜 오버라이드
+  if (themeMonth === 12) {
+    if (d >= 20 && d <= 25) greeting = '메리 크리스마스 🎄';
+    else if (d === 31) greeting = '한 해 수고 많으셨어요 🎉';
+  } else if (themeMonth === 1 && d === 1) {
+    greeting = '새해 첫날이에요 🎊';
+  }
   document.getElementById('dashGreeting').textContent = greeting;
 
   // 배너 (요일별 + 공휴일 전날)

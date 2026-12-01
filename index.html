@@ -216,6 +216,24 @@ body.month-12{
   --surface:#fffbf2;
   --line:#dcd4bf;
   --line-soft:#ebe2cd;
+
+  /* 공통 테마 변수 (12월 크리스마스) */
+  --t-bg:#f4ede0;
+  --t-sidebar:#1b4332;
+  --t-title:#a9c2b3;
+  --t-nav-fg:#e8ddc8;
+  --t-icon:#f5ecd4;
+  --t-active:#9f2a2e;
+  --t-active-border:#d8c58a;
+  --t-badge-bg:#f8dedb;
+  --t-badge-fg:#8e2a1f;
+  --t-mgmt-bg:#d4a84b; --t-mgmt-fg:#2a1f0c;
+  --t-date-grad:linear-gradient(135deg, #0d3b23 0%, #1b5e3a 50%, #c0392b 100%);
+  --t-stripe:linear-gradient(90deg, #c0392b 0%, #d4a84b 50%, #1b5e3a 100%);
+  --t-accent:#c0392b;
+  --t-date-icon:' 🎄';
+  --t-greet-icon:'🎅 ';
+  --t-dot-1:#e8b86a; --t-dot-2:#5fb28a; --t-dot-3:#86d7a0; --t-dot-4:#e07268; --t-dot-5:#e8c57a; --t-dot-6:#d08b93;
 }
 
 /* 사이드바: 짙은 트리 그린 */
@@ -1419,6 +1437,7 @@ body.month-11{
       <button class="nav-item" data-tool="pnote"><span class="icon">🔎</span><span class="label">피노트 점검기</span></button>
       <button class="nav-item" data-tool="roster"><span class="icon">📝</span><span class="label">전체 근무표 생성기</span></button>
       <button class="nav-item" data-tool="verify"><span class="icon">✅</span><span class="label">주말시간표 사전검증</span></button>
+      <button class="nav-item" data-tool="board"><span class="icon">📌</span><span class="label">주임 업무 보드</span></button>
     </div>
 
   </aside>
@@ -1539,6 +1558,7 @@ const TOOLS = {
   verify: { title: '주말시간표 사전검증', url: '주말시간표_사전검증.html' },
   pnote: { title: '피노트 점검기', url: '피노트_점검기.html' },
   roster: { title: '전체 근무표 생성기', url: '전체근무표_생성기.html' },
+  board: { title: '주임 업무 보드', url: 'https://claude.ai/artifact/WCZxQB2gEzRDR8EGFBP3HR', openInNewTab: true },
   stat: { title: '통계 프로그램', url: '재활센터_통계.html' }
 };
 
@@ -1703,6 +1723,7 @@ function renderUrlEditList() {
     verify: {label: '간부용', color: 'var(--cat-mgmt)'},
     pnote: {label: '간부용', color: 'var(--cat-mgmt)'},
     roster: {label: '간부용', color: 'var(--cat-mgmt)'},
+    board: {label: '간부용', color: 'var(--cat-mgmt)'},
     stat: {label: '간부용', color: 'var(--cat-mgmt)'}
   };
 

@@ -2305,7 +2305,7 @@ function pwMakeCtx(tokens, labelsOf) {
     (tokens || []).forEach(function(t) {
         var w = pwWardOfToken(t);
         if (!w) return;
-        var e = { w: w };
+        var e = { w: w, t: t };
         c.wards.push(e);
         (labelsOf ? labelsOf(t) : []).forEach(function(lb){ (c.q[lb] = c.q[lb] || []).push(e); });
     });
@@ -2327,6 +2327,23 @@ function pwBegin(key, timeStats) {
         }});
     });
     _pwCtx = null;
+}
+// 예외 환자: 담당의는 신경계지만 근골 시간표에 적힌 건수는 os 로 — from(YYYYMMDD) 날짜부터 적용
+//   김은영 (재활의학과6) · 고민식 (외래, 고상형 — 도수고민식) — 2026-12-01 부터
+var PW_MSK_OS_PATIENTS = [{ n: "김은영", from: 20261201 }, { n: "고민식", from: 20261201 }];
+function pwStatDateNum() {
+    var d = parseAnyDate(emrDateText) || parseAnyDate(schedDateText);
+    return d ? d.y * 10000 + d.mo * 100 + d.d : 0;
+}
+function pwMskOs(gid, c) {
+    if (!_pwCtx || wardOfCol(gid, c) !== "msk") return;
+    var dn = pwStatDateNum();
+    var list = PW_MSK_OS_PATIENTS.filter(function(x){ return dn && dn >= x.from; });
+    if (!list.length) return;
+    _pwCtx.wards.forEach(function(e) {
+        var t = String(e.t || "").replace(/\([^)]*\)/g, "");
+        if (list.some(function(x){ return t.indexOf(x.n) !== -1; })) e.w = "os";
+    });
 }
 function pwAttr(S, th, k, d) {
     var c = _pwCtx;
@@ -2402,6 +2419,7 @@ function analyzePtEtMtCombinedMasterLogic() {
                 if (ty === "GR") return ["AR+MW+RBOT"];
                 return ty ? [ty] : [];
             });
+            pwMskOs("ptGridTable", colIdx);
             var hItems  = classified.filter(function(x){ return x.type === "H"; });
             var grItems = classified.filter(function(x){ return x.type === "GR"; });
             var matchedHNames = {};
@@ -2534,6 +2552,7 @@ function analyzeOtMasterLogic() {
             var localHCount = 0;
             // 환자 기준 NS/OS — 글자 조각마다 그 환자 몫, 칸 끝의 회Ⅲ/회Ⅱ 는 H 환자 순서대로
             _pwCtx = pwMakeCtx(items, function(t){ return /^H(?!1[가-힣])(?!2)/i.test(t) ? ["H3","H2"] : []; });
+            pwMskOs("otGridTable", colIdx);
             // 건수 기록 헬퍼: 치료사별 처방별로 셀 내용 저장
             function logCell(th, label) {
                 var key = th + "||" + label;

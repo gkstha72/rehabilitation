@@ -772,6 +772,37 @@ function collectBlockCols(rows, anchor, anchorKeys){
 
   while(cols.length > 0 && cols[cols.length - 1].blankHeader) cols.pop();
 
+  /* 치료사 이름이 비어 있으면 — 아래 시간 줄에 글자가 있는 열로 표를 잡고 "C열"처럼 부릅니다 */
+  if(anchor.kind === "therapist" && cols.every(c => c.blankHeader)){
+    return colsFromData(rows, anchor, anchorKeys);
+  }
+
+  return cols;
+}
+
+function colsFromData(rows, anchor, anchorKeys){
+  const timeRows = [];
+  const last = anchor.endRow !== undefined ? anchor.endRow : anchor.row + 20;
+  for(let r = anchor.row + 1; r < rows.length && r <= last; r++){
+    if(isTimeText((rows[r] || [])[anchor.col])) timeRows.push(r);
+  }
+  const hasData = c => timeRows.some(r => normalize((rows[r] || [])[c]));
+  const width = Math.max(...rows.slice(anchor.row, anchor.row + 25).map(r => (r || []).length));
+  const cols = [];
+  let started = false, blank = 0;
+  for(let c = anchor.col + 1; c < width; c++){
+    if(anchorKeys.has(anchor.row + "," + c)) break;
+    if(timeRows.some(r => isTimeText((rows[r] || [])[c]))) break;      /* 다음 표의 시간 열 */
+    if(!hasData(c)){
+      blank++;
+      if(started ? blank >= 2 : blank > 2) break;
+      if(started) cols.push({ col:c, name: columnName(c) + "열", noName:true });
+      continue;
+    }
+    started = true; blank = 0;
+    cols.push({ col:c, name: columnName(c) + "열", noName:true });
+  }
+  while(cols.length && !hasData(cols[cols.length - 1].col)) cols.pop();
   return cols;
 }
 
@@ -2421,6 +2452,7 @@ function handlePaste(event){
     "표 " + result.layout.length + "개 인식 · " +
     "요일 " + result.days.map(d => DAY_FULL[d] || d).join(", ") + " · " +
     "환자 " + names.size + "명" +
+    (result.layout.some(b => b.cols.some(c => c.noName)) ? " · 치료사 이름이 비어 있는 표는 열 이름(C열 등)으로 표시" : "") +
     (acting ? " · 액팅선(밑줄) " + acting + "칸은 빼고 봅니다" : "");
 
   renderLayout(result.layout);

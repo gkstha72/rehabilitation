@@ -3400,7 +3400,7 @@ var STAFF_PART_TIME = { "심원빈": 0.5 };   // 언어 알바 — 출근하면 
 // 통계표 비고에 적는 사람 — 출근한 날만 "ST 알바 0.5 - 심원빈" 처럼 메모로 보여 준다
 var STAFF_REMARK = { "심원빈": "ST 알바", "서연아": "물리 계약직" };
 // 출근과 상관없이 비고에 늘 적는 사람 (전체 인원에는 들어가 있다) — 2026-11-15 "비고에 정찬웅 휴직"
-var STAFF_REMARK_FIXED = ["OT 휴직 1 - 정찬웅"];
+var STAFF_REMARK_FIXED = [];   // 2026-12 일일업무보고 비고에서 정찬웅 휴직 빠짐
 // 열전기 · 방문재활 · 재택 구역 담당은 기본 PT. OT 인 사람만 여기 적는다.
 var STAFF_VISIT_DEPT = { "임건우": "OT", "노을": "OT" };
 // 다른 파트 칸(주말 관리자 칸 등)에 이름이 있어도 실제 파트로 센다
@@ -3858,32 +3858,34 @@ var _staffCnt = null;
 // 2026-11-15 11월 시간표 머리글 기준 (일일업무보고 전체 줄과 같음)
 //   PT = 신경계 53 + 근골 11 + 방문 3 = 67 · OT = 신경계 57 + 근골 5 + 방문 2 + 휴직 1(정찬웅) = 65
 //   ST/열전기 = ST 5.5 + 열전기 2 · 코디 2
-var STAFF_FULL_DEFAULT = { PT: 67, OT: 65, ST: 7.5, CO: 2 };
+// 2026-12 일일업무보고 전체 줄: PT 64 · OT 65 · ST/열전기 6.5 · 코디 2
+var STAFF_FULL_DEFAULT = { PT: 64, OT: 65, ST: 6.5, CO: 2 };
 function staffLoad(key, def) {
     try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; }
 }
 function staffSave(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 function staffFull() {
-    var f = staffLoad("staffFull_v4", null) || {};
+    var f = staffLoad("staffFull_v5", null) || {};
     var o = {};
     Object.keys(STAFF_FULL_DEFAULT).forEach(function(k){ o[k] = (f[k] !== undefined && f[k] !== null && f[k] !== "") ? +f[k] : STAFF_FULL_DEFAULT[k]; });
     return o;
 }
 // 통계표 인원현황 구역별 정원 (통계표 오른쪽 "퇴사자 변경시에만 변경할 것" 칸과 같은 값)
-var STAFF_WARD_CAP_DEFAULT = { nsPT: 53, nsOT: 57, nsST: 5.5, nsCO: 2, osPT: 11, osOT: 5, osST: 2, visPT: 3, visOT: 2 };
+// 2026-12 일일업무보고: 신경계 PT 38 · OT 40 · ST 5.5 / 근골 PT 7 · OT 3 · 열전기 1 / 방문 PT 3 · OT 2 / 코디 2
+var STAFF_WARD_CAP_DEFAULT = { nsPT: 38, nsOT: 40, nsST: 5.5, nsCO: 2, osPT: 7, osOT: 3, osST: 1, visPT: 3, visOT: 2 };
 function staffWardCap() {
-    var f = staffLoad("staffWardCap_v1", null) || {}, o = {};
+    var f = staffLoad("staffWardCap_v2", null) || {}, o = {};
     Object.keys(STAFF_WARD_CAP_DEFAULT).forEach(function(k){ o[k] = (f[k] !== undefined && f[k] !== null && f[k] !== "") ? +f[k] : STAFF_WARD_CAP_DEFAULT[k]; });
     return o;
 }
 function setStaffWardCap(k, v) {
     var f = staffWardCap(); f[k] = parseFloat(v) || 0;
-    staffSave("staffWardCap_v1", f);
+    staffSave("staffWardCap_v2", f);
     renderStaffCount();
 }
 function setStaffFull(k, v) {
     var f = staffFull(); f[k] = parseFloat(v) || 0;
-    staffSave("staffFull_v4", f);
+    staffSave("staffFull_v5", f);
     renderStaffCount(true);
 }
 function renderStaffCount(keepFocus) {

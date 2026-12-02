@@ -3678,16 +3678,30 @@ function parseLeaveCell(txt) {
     var out = {};
     // 근무표 칸을 복사하면 여러 줄 칸 앞뒤에 " 가 붙어 온다 — 지운다 ("김한솜 → 김한솜)
     var t = String(txt||"").replace(/["“”]/g, " ").replace(/\r?\n/g, ",")
+        // (2026-12-02) "홍은기(오후 10/6)" · "이호승 (오전 10/9)" — 괄호 안 오전/오후 + 날짜 = 반나절 공가
+        .replace(/\(\s*(오전|오후)\s*\d{1,2}\s*\/\s*\d{1,2}[^)]*\)/g, " $1공가 ")
+        // "이심명 (6/3 0.5)" — 공가 글자 없이 날짜 + 0.5 = 반나절 공가. "박세인오후공가(8/9 0.5)" 처럼 앞에 종류가 있으면 괄호만 지운다
+        .replace(/(반반차|반차|공가|연차|휴무|병가)?\s*\(\s*\d{1,2}\s*\/\s*\d{1,2}\s+0\.5\s*\)/g, function(m0, ty){ return ty ? " " + ty + " " : " 오후공가 "; })
         // "박채원 오후(5/5 0.5)" 처럼 반차 글자 없이 오전 · 오후만 적은 것도 반차
         .replace(/(오전|오후)\s*(?=\()/g, "$1반차 ")
         .replace(/(오전|오후)?\s*(반반차|반차|공가|연차|휴무|병가)/g, " $1$2 ")
         .replace(/\(\s*(\d{1,2}\s*\/\s*\d{1,2})\s*\)/g, " ($1) ");
     // "김한솜 채용설명회/오서율 연차" — / 도 구분. 단 (8/23) 같은 날짜 안의 / 는 그대로 둔다
     t = t.replace(/(\D)\/|\/(\D)/g, function(m0, a, b){ return (a || "") + " " + (b || ""); });
+    // (2026-12-02) "민 정 오후반차" — 두 글자 이름을 띄어 쓴 것도 이름으로 읽는다
+    STAFF_ROSTER_PT.concat(STAFF_ROSTER_OT, STAFF_ROSTER_ST).forEach(function(n) {
+        if (n.length !== 2) return;
+        t = t.replace(new RegExp("(^|[^가-힣])" + n[0] + "\\s+" + n[1] + "(?=[^가-힣]|$)", "g"), "$1" + n);
+    });
     var toks = t.split(/[\s,，·]+/).filter(Boolean), last = "";
+    // 같은 사람이 두 번 적히면 더한다 — "이심명 (6/3 0.5), 이심명 오후반차" = 0.5 + 0.5 = 1 (같은 글이 두 번이면 한 번만)
     function put(n, off, cat) {
         if (!n) return;
-        if (!out[n] || off > out[n].off) out[n] = { off: off, cat: cat };
+        var o = out[n];
+        if (!o) { out[n] = { off: off, cat: cat }; return; }
+        if (o.cat === cat && o.off === off) return;
+        var sum = Math.min(1, o.off + off);
+        out[n] = { off: sum, cat: sum >= 1 ? (o.cat === "공가" || cat === "공가" ? "공가" : "연차") : (off > o.off ? cat : o.cat) };
     }
     var prevType = false;
     toks.forEach(function(tk) {
@@ -3704,6 +3718,7 @@ function parseLeaveCell(txt) {
             else if (w === "공가" && !half) put(last, 1, "공가");       // 휴무자 명단의 "휴무" 줄은 공가만
             else if (w === "공가" && half) put(last, 0.5, ty[1] + " 휴무");   // 오후공가 → "오후 휴무" 줄 (0.5)
             else put(last, half ? 0.5 : 1, half ? "반차" : "연차");   // 연차 · 병가 (오후공가 = 반차)
+            last = "";   // 종류 하나는 바로 앞 이름 하나에만 붙는다 (뒤 이름이 못 읽혀도 앞사람에게 또 붙지 않게)
             return;
         }
         var nm = tk.replace(/\(.*$/, "").match(/^[가-힣]{2,4}\d?$/);

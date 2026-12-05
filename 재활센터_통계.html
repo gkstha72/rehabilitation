@@ -336,6 +336,12 @@ td.clickable:hover { opacity:0.75; }
   </div>
 </div>
 <div class="sp-warn" id="staffWarnArea"></div>
+<div class="sp" style="margin-top:0;border-color:#e3b7d2;background:#fffafd;">
+  <div class="sp-h" style="color:#8e3b6e;">🩹 통증 하단 명단 <span class="sp-sub">회1 실시 · (F)명단 · 물리만 받는 외래 · 총 건수 (거부는 직접 입력)</span>
+    <button class="step-btn sp-btn" onclick="showPainBottom()" title="통증 시간표 · EMR에서 명단 뽑기"
+            style="background:#8e3b6e;color:#fff;border-color:#8e3b6e;">뽑기</button></div>
+  <div class="sp-body"><div id="painBottomArea" style="display:none;"></div></div>
+</div>
 </div>
 </details>
 <h2 class="result-header" style="border-color:#c0392b;font-size:22px;">&#128203; [8] 오더 점검</h2>
@@ -7108,6 +7114,79 @@ function copyOutpatientForm(ward) {
     catch (e) { alert("복사 실패! 다시 눌러 주세요."); }
     document.removeEventListener("copy", onCopy);
     document.body.removeChild(ta);
+}
+// ── 통증 일일업무보고 하단 명단 (2026-12-05) ──────────────────────────────
+//   회1 실시 건수 : 통증 시간표에 H1○○○ 로 적힌 환자 (중복 없이)
+//   (F)명단       : 통증 시간표에 (F) 가 붙은 환자 — H 로 시작하면 회복기, 아니면 비회복기
+//   물리만 받는 외래 : 외래 명단의 os (외래 중 물리 슬립만 있는 환자)
+//   총 건수       : 회1 실시 인원 수
+//   물리치료실 거부는 선생님들이 직접 적는다.
+var painBottom = { h1: [], fH: [], fN: [], os: [] };
+function painBottomOsList() {
+    if (!globalEmrRows || !globalEmrRows.length || globalEmrVisitIdx === -1) return null;
+    var pts = {}, order = [];
+    globalEmrRows.forEach(function(row) {
+        if (!row) return;
+        if (String(row[globalEmrVisitIdx]||"").trim() !== "외래") return;
+        if (globalEmrDcIdx !== -1 && String(row[globalEmrDcIdx]||"").trim() !== "") return;
+        var nm = String(row[globalEmrPatientIdx]||"").trim(); if (!nm) return;
+        var code = String(row[globalEmrCodeIdx]||"").trim().replace(/\s+/g,"").toUpperCase();
+        var slip = globalEmrSlipNameIdx !== -1 ? String(row[globalEmrSlipNameIdx]||"").trim() : "";
+        if (!pts[nm]) { pts[nm] = { visit:false, other:false, physio:false }; order.push(nm); }
+        var p = pts[nm];
+        if (/^IA87/.test(code) || /방문재활/.test(slip)) { p.visit = true; return; }
+        if (isNonTherapySlip(code, slip)) return;
+        if (outpatientIsOsCode(code)) p.physio = true; else p.other = true;
+    });
+    return order.filter(function(nm){ var p = pts[nm]; return !p.visit && p.physio && !p.other; })
+                .sort(function(a,b){ return a.localeCompare(b, "ko"); });
+}
+function showPainBottom() {
+    var area = document.getElementById("painBottomArea"); if (!area) return;
+    if (!document.getElementById("painGridTable-cell-1-1")) return alert("통증 시간표를 먼저 붙여넣어 주세요.");
+    try { buildPainRowTherapists(); } catch (e) {}
+    var thCols = window._painThCols || [];
+    var h1 = [], fH = [], fN = [], seen = {};
+    function add(list, key, nm) { if (!nm || seen[key + nm]) return; seen[key + nm] = 1; list.push(nm); }
+    for (var r = 1; r < ROW_COUNT; r++) for (var c = 0; c < COL_COUNT; c++) {
+        if (thCols.indexOf(c) !== -1) continue;
+        var el = document.getElementById("painGridTable-cell-" + r + "-" + c); if (!el) continue;
+        var txt = liveCellText("painGridTable", r, c, el.value.trim());
+        if (!txt || cellValIsBlankOrInvalid(txt)) continue;
+        txt.replace(/\r?\n|\r/g, " ").replace(/\((F|필)\)\s+/gi, "(F)").replace(/H1\s+(?=[가-힣])/gi, "H1").split(/[\s,\/]+/).forEach(function(tok) {
+            if (!tok) return;
+            var u = tok.toUpperCase();
+            if (/\((F|필)\)/.test(u)) {
+                var rest = u.replace(/\((F|필)\)/g, "");
+                var m = rest.match(/^([A-Z0-9]*)([가-힣]{2,4})/); if (!m) return;
+                if (/^H/.test(m[1])) add(fH, "fH", m[2]); else add(fN, "fN", m[2]);
+                return;
+            }
+            var h = u.match(/^H1([가-힣]{2,4})/); if (h) add(h1, "h1", h[1]);
+        });
+    }
+    var os = painBottomOsList();
+    painBottom = { h1: h1, fH: fH, fN: fN, os: os || [] };
+    function five(a){ var L = []; for (var i = 0; i < a.length; i += 5) L.push(a.slice(i, i + 5).join(" ")); return L.join("\n"); }
+    function block(key, title, list, note) {
+        return "<div style='margin-top:8px;'><div style='font-weight:700;color:#8e3b6e;'>" + title + " " + list.length + "명" +
+            (list.length ? " <a href='#' style='margin-left:6px;font-size:12px;' onclick='copyPainBottom(\"" + key + "\");return false;'>&#128203; 복사</a>" : "") +
+            (note ? " <span style='font-weight:400;font-size:11.5px;color:#888;'>" + note + "</span>" : "") + "</div>" +
+            "<pre style='margin:2px 0 0;font-family:\"Malgun Gothic\",sans-serif;font-size:13.5px;line-height:1.7;white-space:pre-wrap;color:#222;'>" + (five(list) || "(없음)") + "</pre></div>";
+    }
+    area.style.display = "block";
+    area.innerHTML = "<div style='border:1px solid #c98bb1;border-radius:6px;padding:9px 11px;background:#fdf2f8;'>" +
+        "<div style='font-weight:700;color:#8e3b6e;'>총 건수 " + h1.length + " <span style='font-weight:400;font-size:11.5px;color:#555;'>(회1 실시 인원) · 명단마다 복사해서 통계표 그 칸에 붙여넣으세요 · 물리치료실 거부는 직접 입력</span></div>" +
+        block("h1", "회1 실시 건수", h1) +
+        block("fH", "(F)명단 · 회복기", fH) +
+        block("fN", "(F)명단 · 비회복기", fN) +
+        block("os", "물리만 받는 외래", painBottom.os, os === null ? "EMR 엑셀을 넣으면 나와요" : "") +
+        "</div>";
+}
+function copyPainBottom(key) {
+    var list = painBottom[key] || []; if (!list.length) return alert("복사할 명단이 없습니다.");
+    var L = []; for (var i = 0; i < list.length; i += 5) L.push(list.slice(i, i + 5).join(" "));
+    copyText(L.join("\n"), "✅ 복사했습니다 (" + list.length + "명).\n통계표 해당 칸을 더블클릭한 뒤 Ctrl+V 로 붙여넣으세요.");
 }
 function copyOutpatientList() {
     if (!outpatientText) return alert("복사할 명단이 없습니다.");

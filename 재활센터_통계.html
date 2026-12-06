@@ -446,7 +446,7 @@ ICT(15) + MI(5) = <b>20분</b> · ICT(15) + HP(15) = <b>30분</b> · ICT(15) + B
 <h2 class="result-header" style="border-color:#d35400;font-size:22px;">&#127942; [12] OT 인센티브 카운팅</h2>
 <p>시간표(작업치료)의 <b>평가 메모</b>와 <b>MBI_SCIM 시행확인방</b> 대화를 읽어 인센티브 시트에 붙일 <b>날짜 · 이름 · 평가 구분</b> 목록을 만듭니다.<br>
 모든 건은 <b>인센 날짜</b>로 들어갑니다 (챗에 적힌 평가 날짜는 쓰지 않음). 비워 두면 시간표 날짜로 채웁니다.<br>
-OT평가·신환평가 1점 · 월재평가 0.5점 · 교차확인 0.25점 · 치매척도/MMSE 제외 · <b>(신환)</b> 챗은 작성자 신환평가 1점 + 교차확인 · 감점은 직접 확인</p>
+OT평가 1점(신환평가 포함) · 월재평가 0.5점 · 교차확인 0.25점 · 치매척도/MMSE 제외 · <b>(신환)</b> 챗은 작성자 OT평가 1점 + 교차확인 · 감점은 직접 확인</p>
 <textarea id="otIncChat" placeholder="MBI_SCIM 시행확인방 대화를 복사해서 붙여넣기 (시간표 평가만 셀 때는 비워 두세요)"
           style="width:100%;height:130px;box-sizing:border-box;padding:8px;font-size:12.5px;border:1px solid #e0b48a;border-radius:6px;"></textarea>
 <div class="action-area">
@@ -2171,7 +2171,38 @@ function ownersAt(tableId, r, c, cols) {
 
 // 열전기 담당(김나연 · 서연아)의 열전기 실적(H1 압박 · SSP 등)은 통증 대조표에서 맞춘다 —
 //   물리 대조표에는 그 사람 칸에 적은 환자(H · M · G …) 실적만 비교한다.
+// 통증 시간표에서 담당별 H1 칸 수 — 물리 대조표에서 통증 시간표로 맞춘 H1 을 빼 주는 데 쓴다
+function painGridH1ByTherapist() {
+    var out = {};
+    try {
+        var rowTh = buildPainRowTherapists();
+        var thCols = window._painThCols || [], byCol = window._painRowThByCol || {};
+        var start = thCols.length ? thCols[0] + 1 : 1;
+        for (var r = 1; r < ROW_COUNT; r++) {
+            for (var c = start; c < COL_COUNT; c++) {
+                if (thCols.indexOf(c) !== -1) continue;
+                var own = -1;
+                for (var i = 0; i < thCols.length; i++) { if (thCols[i] < c) own = thCols[i]; else break; }
+                var th = (own !== -1 && byCol[r] && byCol[r][own]) ? byCol[r][own] : (rowTh[r] || "");
+                if (!th) continue;
+                var el = document.getElementById("painGridTable-cell-"+r+"-"+c);
+                var ct = el ? liveCellText("painGridTable", r, c, el.value.trim()) : "";
+                if (!ct || cellValIsBlankOrInvalid(ct) || ct.toUpperCase().indexOf("H1") === -1) continue;
+                out[th] = (out[th] || 0) + 1;
+            }
+        }
+    } catch (e) {}
+    return out;
+}
 function elecStaffSkipPainLabels(emrStats, timeStats) {
+    // 물리 칸에는 "통증"만 적고 통증 시간표에 H1 환자를 적은 경우(주말 통증 담당 등) —
+    //   그 H1 액팅은 통증 대조표에서 맞추므로 물리 대조표에서는 통증 시간표 H1 만큼 빼 준다 (물리 칸 H1 보다 적게는 안 뺌)
+    var pH1 = painGridH1ByTherapist();
+    Object.keys(pH1).forEach(function(n) {
+        if (!emrStats[n] || !("H1" in emrStats[n])) return;
+        var sched = (timeStats[n] && timeStats[n]["H1"]) || 0;
+        if (emrStats[n]["H1"] > sched) emrStats[n]["H1"] = Math.max(sched, emrStats[n]["H1"] - pH1[n]);
+    });
     var ex = window._staffExtraPT || {}, elec = {};
     Object.keys(ex).forEach(function(w){ Object.keys(ex[w] || {}).forEach(function(n){ if (ex[w][n] && ex[w][n].elec && !ex[w][n].visit) elec[n] = 1; }); });
     Object.keys(elec).forEach(function(n) {
@@ -2335,8 +2366,8 @@ function pwBegin(key, timeStats) {
     _pwCtx = null;
 }
 // 예외 환자: 담당의는 신경계지만 근골 시간표에 적힌 건수는 os 로 — from(YYYYMMDD) 날짜부터 적용
-//   김은영 (재활의학과6) · 고민식 (외래, 고상형 — 도수고민식) — 2026-12-01 부터
-var PW_MSK_OS_PATIENTS = [{ n: "김은영", from: 20261201 }, { n: "고민식", from: 20261201 }];
+//   김은영 (재활의학과6) — 2026-12-01 부터 · 고민식 (외래, 고상형 — 도수고민식) — 2026-11-01 부터
+var PW_MSK_OS_PATIENTS = [{ n: "김은영", from: 20261201 }, { n: "고민식", from: 20261101 }];
 function pwStatDateNum() {
     var d = parseAnyDate(emrDateText) || parseAnyDate(schedDateText);
     return d ? d.y * 10000 + d.mo * 100 + d.d : 0;
@@ -9795,7 +9826,9 @@ function analyzeOtIncentive() {
     var ordered = rows.map(function(r, i){ r.i = i; return r; }).sort(function(a, b) {
         return (dKey(a.date) - dKey(b.date)) || (KO[a.kind] - KO[b.kind]) || (a.i - b.i);
     });
-    otIncText = ordered.map(function(r){ return [r.date, r.name, r.kind].join("\t"); }).join("\n");
+    // 시트에는 신환평가 칸이 없다 — 신환평가(1점)는 OT평가로 적는다 (2026-12-04)
+    function kindLabel(k) { return k === "신환평가" ? "OT평가" : k; }
+    otIncText = ordered.map(function(r){ return [r.date, r.name, kindLabel(r.kind)].join("\t"); }).join("\n");
 
     var sum = {}, order = [];
     ordered.forEach(function(r) {
@@ -9817,7 +9850,7 @@ function analyzeOtIncentive() {
     ordered.forEach(function(r) {
         var st = r.warn ? " style='background:#fffbe6;'" : "";
         html += "<tr" + st + "><td>" + r.date + "</td><td style='font-weight:700;'>" + r.name +
-                "</td><td>" + r.kind + "</td><td>" + OT_INC_PTS[r.kind] +
+                "</td><td>" + kindLabel(r.kind) + "</td><td>" + OT_INC_PTS[r.kind] +
                 "</td><td>" + r.patient + "</td><td style='text-align:left;color:#555;'>" +
                 (r.warn ? "❔ " : "") + r.note + "</td></tr>";
     });

@@ -194,6 +194,7 @@ td.clickable:hover { opacity:0.75; }
       <button class="step-btn" style="background:#fff;color:#c0392b;border:1px solid #e3a49c;" onclick="resetBatchAll()">🗑 전체 집계 초기화</button>
     </div>
     <div id="batchStatus" style="margin-top:5px;font-size:12.5px;color:#555;"></div>
+    <div id="batchDayPick" style="margin-top:5px;font-size:12.5px;"></div>
     <div id="batchResultArea" style="overflow-x:auto;"></div>
   </details>
 </div>
@@ -7384,7 +7385,8 @@ function doResetEmrFile() {
 // 여러 날짜 집계까지 포함해 시간표 · EMR · 결과를 모두 비운다
 function resetBatchAll() {
     if (!confirm("시간표 · EMR · 여러 날짜 집계 결과를 모두 지우시겠습니까?")) return;
-    _batch = { books: [], emrAll: null, emrDateIdx: -1, results: [], loading: 0, err: {} };
+    _batch = { books: [], emrAll: null, emrDateIdx: -1, results: [], loading: 0, err: {}, unpicked: {} };
+    var dp = document.getElementById("batchDayPick"); if (dp) dp.innerHTML = "";
     ["batchNeuroInput","batchMskInput","batchEmrInput"].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = ""; });
     var ra = document.getElementById("batchResultArea"); if (ra) ra.innerHTML = "";
     batchStatus("");
@@ -9018,8 +9020,44 @@ function batchSummaryText0(bk) {
     var miss = (_batch.books.length && (!hasN || !hasM)) ? " <span style='color:#c0392b;'>(" + (!hasN ? "신경계" : "근골") + " 파일 없음 — 그쪽은 집계 안 됨)</span>" : "";
     var emr = Object.keys(batchEmrDates()).length;
     var ds = batchDates().map(function(x){ return +x.md.slice(0, 2) + "/" + +x.md.slice(3); });
+    setTimeout(renderBatchDayPick, 0);
     return (bk ? "시간표 " + bk : "시간표 없음") + miss + " · EMR " + (emr ? emr + "일" : "없음") +
-           (ds.length ? " → <b>" + ds.length + "일 집계 가능</b> (" + ds.join(", ") + ")" : "");
+           (ds.length ? " → <b>" + ds.length + "일 집계 가능</b>" : "");
+}
+// 집계할 날짜 고르기 — 기본은 전부 선택, 체크를 끈 날만 빼고 돌린다
+function batchPickedDates() {
+    var un = _batch.unpicked || {};
+    return batchDates().filter(function(x){ return !un[x.md]; });
+}
+function renderBatchDayPick() {
+    var el = document.getElementById("batchDayPick"); if (!el) return;
+    var days = batchDates();
+    if (!days.length) { el.innerHTML = ""; return; }
+    var un = _batch.unpicked || (_batch.unpicked = {});
+    var WD = ["일","월","화","수","목","금","토"];
+    var n = days.filter(function(x){ return !un[x.md]; }).length;
+    var btn = "padding:2px 8px;font-size:12px;border:1px solid #b8c7d6;background:#fff;border-radius:5px;cursor:pointer;";
+    el.innerHTML = "<div style='display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;'>" +
+        "<b style='color:#1b5e8a;'>집계할 날짜 (" + n + "/" + days.length + ")</b>" +
+        "<button style='" + btn + "' onclick='batchPickAll(true)'>전체 선택</button>" +
+        "<button style='" + btn + "' onclick='batchPickAll(false)'>전체 해제</button>" +
+        days.map(function(x) {
+            var wd = x.date ? new Date(x.date.y, x.date.mo - 1, x.date.d).getDay() : -1;
+            var col = wd === 0 ? "#c0392b" : (wd === 6 ? "#1b5e8a" : "#333");
+            return "<label style='white-space:nowrap;cursor:pointer;color:" + col + ";'><input type='checkbox' " + (un[x.md] ? "" : "checked") +
+                " onchange=\"batchPickDay('" + x.md + "', this.checked)\"> " + +x.md.slice(0, 2) + "/" + +x.md.slice(3) +
+                (wd >= 0 ? "(" + WD[wd] + ")" : "") + "</label>";
+        }).join("") + "</div>";
+}
+function batchPickDay(md, on) {
+    if (!_batch.unpicked) _batch.unpicked = {};
+    if (on) delete _batch.unpicked[md]; else _batch.unpicked[md] = 1;
+    renderBatchDayPick();
+}
+function batchPickAll(on) {
+    _batch.unpicked = {};
+    if (!on) batchDates().forEach(function(x){ _batch.unpicked[x.md] = 1; });
+    renderBatchDayPick();
 }
 function batchDispatchPaste(id, clip) {
     var el = document.getElementById(id); if (!el) return;
@@ -9059,8 +9097,9 @@ function runBatchStats() {
     if (_batch.loading > 0) { alert("시간표 파일을 아직 읽는 중입니다. 잠시 후 다시 눌러 주세요."); return; }
     if (!_batch.emrAll) { alert("여러 날짜가 든 EMR 슬립 엑셀을 먼저 넣어 주세요."); return; }
     if (!_batch.books.length) { alert("신경계 · 근골 통합 파일을 먼저 넣어 주세요."); return; }
-    var days = batchDates();
-    if (!days.length) { alert("시간표 시트 날짜와 EMR 날짜가 겹치는 날이 없습니다."); return; }
+    if (!batchDates().length) { alert("시간표 시트 날짜와 EMR 날짜가 겹치는 날이 없습니다."); return; }
+    var days = batchPickedDates();
+    if (!days.length) { alert("집계할 날짜를 하나 이상 골라 주세요."); return; }
     _batch.results = [];
     var i = 0;
     (function next() {

@@ -318,12 +318,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       ['비침습적무통증신호요법', 'RMS;비침습적무통증신호요법'],
       ['전산화인지재활치료', '전산화인지;COTRAS;COMCOG'],
       ['연하장애재활치료', '연하장애;연하재활'],
-      ['검사', '평가;검사;TEST'],
+      ['검사', '평가;검사;TEST;EVALUATION;EVAL;ASSESSMENT'],
+      ['평가', '평가;검사;TEST;EVALUATION;EVAL;ASSESSMENT'],
       ['일상생활동작훈련치료', 'ADL;일상생활동작'],
       ['도수치료', 'MANUAL;도수']
     ],
     skip: ['방문재활치료료', '방문관리료', '재활사회사업', '지역사회연계료'],
-    evalKw: ['검사', '평가'],
+    evalKw: ['검사', '평가', 'evaluation', 'assessment', 'test'],
     unit: 15,
     nonHoe: 1,
     hoeReq: { 1: true, 2: true, 3: false, 4: false },
@@ -523,9 +524,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       if (nameMatch(n1, pn)) return true;
       return n2 ? nameMatch(n2, pn) : false;
     }
+    var GENERIC = ['평가', '검사', 'EVALUATION', 'EVAL', 'ASSESSMENT', 'TEST'];
     function isGenericTitle(t) {
-      if (!t || t.length > 12) return false;
-      return t.indexOf('평가') >= 0 || t.indexOf('검사') >= 0;
+      if (!t || t.length > 20) return false;
+      for (var gi = 0; gi < GENERIC.length; gi++) if (t.indexOf(GENERIC[gi]) >= 0) return true;
+      return false;
     }
     function nameMatchEnt(n1, n2, ent, isEval) {
       if (nameMatch2(n1, n2, ent.n)) return true;
@@ -2022,7 +2025,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       '<p class="hint">슬립명칭이나 세부명칭에 이 키워드가 들어 있으면 PN 대조를 건너뜁니다. 한 줄에 하나씩.</p>' +
       '<h3>평가 항목 키워드</h3>' +
       '<textarea id="cfgEval" rows="3">' + esc(CFG.evalKw.join('\n')) + '</textarea>' +
-      '<p class="hint">평가는 슬립 시간이 형식적이라, 시간을 빼고 치료사와 치료명만 봅니다.</p>' +
+      '<p class="hint">평가는 슬립 시간이 형식적이라, 시간을 빼고 치료사와 치료명만 봅니다. 한글·영어(evaluation, assessment, test) 모두 인식합니다.</p>' +
       '</div></div>' +
       '<h3>약어 설정</h3>' +
       '<p class="hint">세부명칭에 왼쪽 키워드가 들어 있으면, PN 제목에 오른쪽 표기 중 하나만 있어도 일치로 봅니다. 「명칭확인필요」가 반복되는 조합은 여기에 추가하세요.</p>' +

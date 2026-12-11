@@ -2036,6 +2036,11 @@ function buildListColumns(ws, range){
     }
   }
   for(let r = range.s.r; r <= topEnd; r++){
+    // 시간 줄(A열이 09:00 같은 시각)은 머리글 줄이 아니다.
+    //   그 줄의 '방문'은 그 치료사가 그 시간에 방문 나간다는 표시일 뿐 — 열 전체를 지우면 안 된다.
+    //   (12/11 근골: T4·W4·X4 '방문' 때문에 장민주·임건우·지영헌 열이 통째로 빠졌다)
+    const a0r = ws[XLSX.utils.encode_cell({r, c: range.s.c})];
+    if(a0r && parseTimeValue(a0r.v, a0r.w)) continue;
     // 이 줄의 머리글 위치들
     const cols = [];
     for(let c = range.s.c; c <= range.e.c; c++){
@@ -2051,9 +2056,9 @@ function buildListColumns(ws, range){
         console.log(`[제외블록 무시] "${h.v}" ${XLSX.utils.encode_col(h.c)}${r+1} — 정규 열 아님`);
         return;
       }
-      //   블록 폭은 넉넉히 3열까지만 — 다음 머리글이 멀리 있어도 시트 끝까지 지우지 않는다.
-      const nextC = (i + 1 < cols.length) ? cols[i+1].c - 1 : range.e.c;
-      const end = Math.min(nextC, h.c + 2);
+      //   '방문재활'·'재택/방문'·'재택교육' 머리글 열은 그 아래가 시간 칸인 '그 열'만 제외한다.
+      //   오른쪽 치료사 열(장민주·임건우·지영헌·공찬우 …)은 정규 시간표이므로 그대로 읽는다.
+      const end = h.c;
       for(let c = h.c; c <= end; c++){
         if(map[c] === undefined) map[c] = r;
       }

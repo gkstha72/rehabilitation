@@ -23,6 +23,7 @@
   --cat-schedule:#e67e22;  --cat-schedule-soft:#fdf1e6;
   --cat-eval:#d63384;      --cat-eval-soft:#fce4ec;
   --cat-check:#16a085;     --cat-check-soft:#d5efea;
+  --cat-edu:#5e60ce;       --cat-edu-soft:#e4e4fa;
   --cat-mgmt:#8e44ad;      --cat-mgmt-soft:#f0e6f7;
 
   --accent-red:#e74c3c;    --accent-red-soft:#fdecea;
@@ -127,6 +128,7 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
 .section-schedule .dot{background:var(--cat-schedule)}
 .section-eval .dot{background:var(--cat-eval)}
 .section-check .dot{background:var(--cat-check)}
+.section-edu .dot{background:var(--cat-edu)}
 .section-mgmt .dot{background:var(--cat-mgmt)}
 
 .mgmt-badge{
@@ -169,6 +171,7 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
 .section-schedule .nav-item.active{border-left-color:var(--cat-schedule)}
 .section-eval .nav-item.active{border-left-color:var(--cat-eval)}
 .section-check .nav-item.active{border-left-color:var(--cat-check)}
+.section-edu .nav-item.active{border-left-color:var(--cat-edu)}
 .section-mgmt .nav-item.active{border-left-color:var(--cat-mgmt)}
 
 .nav-item .icon{
@@ -183,6 +186,7 @@ body{background:var(--bg); color:var(--ink); display:flex; flex-direction:column
 .section-schedule .nav-item .icon{background:var(--cat-schedule-soft); color:var(--cat-schedule)}
 .section-eval .nav-item .icon{background:var(--cat-eval-soft); color:var(--cat-eval)}
 .section-check .nav-item .icon{background:var(--cat-check-soft); color:var(--cat-check)}
+.section-edu .nav-item .icon{background:var(--cat-edu-soft); color:var(--cat-edu)}
 .section-mgmt .nav-item .icon{background:var(--cat-mgmt-soft); color:var(--cat-mgmt)}
 .nav-item .label{flex:1}
 
@@ -614,6 +618,7 @@ body[class*="month-"] .section-work .dot{ background:var(--t-dot-2, #5fb28a) }
 body[class*="month-"] .section-check .dot{ background:var(--t-dot-3, #86d7a0) }
 body[class*="month-"] .section-schedule .dot{ background:var(--t-dot-4, #e07268) }
 body[class*="month-"] .section-eval .dot{ background:var(--t-dot-5, #e8c57a) }
+body[class*="month-"] .section-edu .dot{ background:var(--t-dot-7, #9b8ce0) }
 body[class*="month-"] .section-mgmt .dot{ background:var(--t-dot-6, #d08b93) }
 
 /* 대시보드 */
@@ -1423,6 +1428,11 @@ body.month-11{
       <button class="nav-item" data-tool="mbi"><span class="icon">📋</span><span class="label">MBI/SCIM</span></button>
     </div>
 
+    <div class="sidebar-section section-edu">
+      <div class="sidebar-title"><span class="dot"></span>교육</div>
+      <button class="nav-item" data-tool="education"><span class="icon">🏫</span><span class="label">원내교육</span></button>
+    </div>
+
     <hr class="sidebar-divider">
 
     <div class="sidebar-section section-mgmt">
@@ -1552,6 +1562,7 @@ const TOOLS = {
   gen: { title: '주말·공휴일 시간표 생성기', url: '광주365재활병원_시간표생성기.html' },
   spasticity: { title: '경직진자검사', url: '경직진자검사.html' },
   mbi: { title: 'MBI/SCIM', url: 'MBI_SCIM.html' },
+  education: { title: '원내교육', url: 'https://script.google.com/macros/s/AKfycbw8-aFdw1Ntlco_alAPRetBW_LT2gQ1ldOiWcY-YprvY4ovKt4sGJNW_Q9jlpuSqdWj/exec' },
   equip: { title: '기구점검', url: 'https://script.google.com/macros/s/AKfycbywpy4d71ZV7YVlFDaEvWfI2W8c-7dYwnrUNECMVxxIcGGym-wE3VdiwS32m1ORqlKN/exec', openInNewTab: true },
   mwd: { title: '이동반 시간표 · 평일', url: '이동반_시간표_평일.html' },
   mwe: { title: '이동반 시간표 · 주말', url: '이동반_시간표_주말.html' },
@@ -1717,6 +1728,7 @@ function renderUrlEditList() {
     gen: {label: '시간표', color: 'var(--cat-schedule)'},
     spasticity: {label: '평가', color: 'var(--cat-eval)'},
     mbi: {label: '평가', color: 'var(--cat-eval)'},
+    education: {label: '교육', color: 'var(--cat-edu)'},
     equip: {label: '확인·점검', color: 'var(--cat-check)'},
     mwd: {label: '간부용', color: 'var(--cat-mgmt)'},
     mwe: {label: '간부용', color: 'var(--cat-mgmt)'},

@@ -1290,10 +1290,18 @@ function checkRosterDates(){
   const ymd = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
   const schedDate = (state.dayList && state.dayList.length && state.dayList[0].date) || state.date || '';
   let today, baseLabel;
+  const okDates = new Set();
   if(schedDate){
     const [y,m,d] = schedDate.split('-').map(Number);
     today = ymd(new Date(y, m-1, d-1));
     baseLabel = `시간표(${formatDateKorean(schedDate)}) 전날`;
+    // 주말은 상관없음: 전날부터 거꾸로 토·일이 이어지면 그 날들과 그 앞 평일까지 허용.
+    //   예) 월요일 시간표 → 일·토·금 병실현황 모두 통과
+    for(let k = 1; k <= 3; k++){
+      const dt = new Date(y, m-1, d-k);
+      okDates.add(ymd(dt));
+      if(dt.getDay() !== 0 && dt.getDay() !== 6) break;   // 평일을 만나면 거기까지
+    }
   }else{
     today = ymd(new Date());
     baseLabel = '오늘';
@@ -1308,12 +1316,12 @@ function checkRosterDates(){
     }
     if(!x.date){
       out.checks.push(`${label} 병실현황 날짜 — 파일·시트 이름에서 날짜를 찾지 못함 (${x.file})`);
-    }else if(x.date !== today){
+    }else if(x.date !== today && !okDates.has(x.date)){
       out.issues.push({ kind:'병실현황',
         msg:`${label} 병실현황 날짜(${formatDateKorean(x.date)})가 ${baseLabel}(${formatDateKorean(today)})과 다릅니다.`,
         fix:`${formatDateKorean(today)} 병실현황을 다시 불러오세요. 지난 병실현황이면 입·퇴원·전실 환자가 빠지거나 다른 자리에 들어갈 수 있습니다.` });
     }else{
-      out.checks.push(`${label} 병실현황 날짜 확인 — ${formatDateKorean(x.date)} (${baseLabel})`);
+      out.checks.push(`${label} 병실현황 날짜 확인 — ${formatDateKorean(x.date)} (${x.date === today ? baseLabel : '사이 주말이라 통과'})`);
     }
   });
   return out;

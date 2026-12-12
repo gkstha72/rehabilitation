@@ -2040,6 +2040,7 @@ function cleanTherapistName(raw) {
     var n = String(raw||"").trim();
     n = n.replace(TH_PART_SUFFIX, "").trim();
     n = n.replace(/\s+(\d)\s*$/, "$1");   // "김수진 1" 처럼 번호 앞이 띄어져 있어도 붙여 읽는다
+    n = n.replace(/^([가-힣])\s+([가-힣])(\d?)$/, "$1$2$3");   // 두 글자 이름을 띄어 쓴 머리글 "민 정" = 민정 (2026-12-12)
     // 처방 접두가 붙은 환자 기입은 치료사가 아니다 (H박순희 · N김철수+런닝 등)
     if (n.indexOf("+") !== -1) return "";
     if (/^[A-Za-z]{1,2}[가-힣]{2,}/.test(n.replace(/\s/g,""))) return "";

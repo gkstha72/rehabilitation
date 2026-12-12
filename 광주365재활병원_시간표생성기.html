@@ -1738,6 +1738,10 @@ function parseHtmlTableWithMergedCells(html){
   const classColors =
     buildClassColors(doc);
 
+  /* 액팅선(밑줄) — 실제 치료가 아니므로 그 칸은 비운 것으로 읽습니다. (가운데 줄 실시선은 그대로) */
+  const classUnderlines =
+    buildUnderlineClasses(doc);
+
   const values = [];
   const colors = [];
   const occupied = {};
@@ -1762,7 +1766,9 @@ function parseHtmlTableWithMergedCells(html){
       }
 
       const value =
-        normalize(cell.innerText || cell.textContent);
+        cellUnderline(cell, classUnderlines)
+          ? ""
+          : normalize(cell.innerText || cell.textContent);
 
       const color =
         cellBackground(cell, classColors);
@@ -1803,6 +1809,59 @@ function parseHtmlTableWithMergedCells(html){
   });
 
   return { values, colors };
+}
+
+function hasUnderlineStyle(styleText){
+
+  const m =
+    String(styleText || "").toLowerCase()
+      .match(/text-decoration(?:-line)?\s*:\s*([^;"']+)/);
+
+  return !!m && m[1].includes("underline");
+}
+
+function buildUnderlineClasses(doc){
+
+  const map = {};
+
+  Array.from(doc.querySelectorAll("style")).forEach(tag=>{
+
+    tag.textContent.split("}").forEach(chunk=>{
+
+      const parts = chunk.split("{");
+
+      if(parts.length < 2 || !hasUnderlineStyle(parts[1])) return;
+
+      parts[0].split(",").forEach(sel=>{
+
+        const name = sel.trim().replace(/^\./,"");
+
+        if(name) map[name] = true;
+      });
+    });
+  });
+
+  return map;
+}
+
+function cellUnderline(cell, classUnderlines){
+
+  if(cell.querySelector("u,ins")) return true;
+
+  const nodes =
+    [cell].concat(Array.from(cell.querySelectorAll("*")));
+
+  for(const node of nodes){
+
+    if(hasUnderlineStyle(node.getAttribute("style"))) return true;
+
+    for(const name of (node.getAttribute("class") || "").split(/\s+/)){
+
+      if(classUnderlines[name]) return true;
+    }
+  }
+
+  return false;
 }
 
 /* 엑셀은 배경색을 칸에 직접 쓰기도 하고

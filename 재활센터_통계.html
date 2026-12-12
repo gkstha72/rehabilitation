@@ -3650,8 +3650,9 @@ function staffDeptSets(wardFilter) {
           conflictRows.push({ n: n, d: (n in dep.PT) ? "PT" : (n in dep.OT) ? "OT" : (n in dep.ST) ? "ST" : "", tt: offLabel(Math.max(0, 1 - red[n])), ttV: Math.max(0, 1 - red[n]), rs: "없음", rsV: 0, rsCat: "" }); }
     });
     // 다른 사람마다 "맞는 쪽"을 고르면 그 값으로 센다 (기본 = 시간표) — 2026-11-15
+    //   (2026-12-12) 근무표에 공가(오후공가 포함)로 적힌 사람은 기본을 근무표로 — 공가는 시간표 빨간 이름만으론 구분이 안 된다 (황보슬 오후공가)
     conflictRows.forEach(function(c) {
-        c.pick = staffConflictPick(c.n);
+        c.pick = staffConflictPick(c.n, /공가|휴무/.test(c.rsCat || "") ? "rs" : "tt");
         if (c.pick !== "rs" || !c.d || !(c.n in dep[c.d])) return;
         var onV = Math.max(0, 1 - c.rsV);
         dep[c.d][c.n] = onV;
@@ -3710,9 +3711,9 @@ function setRedWardPick(n, v) {
 var _staffPick = null;
 function staffPickKey() { return "staffConflictPick_v1"; }
 function staffPickDay() { return String(typeof schedDateText === "string" ? schedDateText : "").trim() || "?"; }
-function staffConflictPick(n) {
+function staffConflictPick(n, def) {
     if (!_staffPick) { try { _staffPick = JSON.parse(localStorage.getItem(staffPickKey()) || "{}") || {}; } catch (e) { _staffPick = {}; } }
-    return (_staffPick[staffPickDay()] || {})[n] || "tt";
+    return (_staffPick[staffPickDay()] || {})[n] || def || "tt";
 }
 function setStaffConflictPick(n, v) {
     staffConflictPick(n);
@@ -4093,7 +4094,7 @@ function renderStaffCount(keepFocus) {
         var cth = "padding:3px 8px;border:1px solid #f1b5ad;background:#fdecea;color:#922b21;font-size:12px;white-space:nowrap;";
         var ctd = "padding:3px 8px;border:1px solid #f5cfc9;font-size:12.5px;white-space:nowrap;background:#fff;color:#2c3e50;font-weight:400;";
         var nPick = sets.conflictRows.filter(function(c){ return c.pick === "rs"; }).length;
-        warn.push("❌ 근무표와 시간표가 다른 사람 " + sets.conflictRows.length + "명 — 맞는 쪽을 누르면 그 값으로 바로 셉니다 (기본은 시간표)." +
+        warn.push("❌ 근무표와 시간표가 다른 사람 " + sets.conflictRows.length + "명 — 맞는 쪽을 누르면 그 값으로 바로 셉니다 (기본은 시간표, 근무표가 공가면 근무표)." +
             "<table style='border-collapse:collapse;margin-top:5px;'><tr><th style='" + cth + "'>이름</th><th style='" + cth + "'>시간표</th><th style='" + cth + "'>근무표</th><th style='" + cth + "'>지금 인원에 들어간 숫자</th></tr>" +
             sets.conflictRows.map(function(c) {
                 var d = c.d || "PT";
@@ -10018,6 +10019,10 @@ function analyzeEvalCheck(silent) {
                     // 성함 뒤에 동명이인 번호가 붙기도 한다 — "김정순2 치매척도"
                     var numHit = vvN.slice(0, idx).match(/([가-힣]{2,4})\d+\s*$/);
                     if (numHit) {
+                        // EMR 에 번호까지 붙은 성함(김영재2)이 그대로 있으면 번호까지가 그 사람 — 번호 뗀 김영재는 다른 사람
+                        var numNm = numHit[0].replace(/\s+$/, "");
+                        if (globalEmrPatientNames && globalEmrPatientNames[numNm])
+                            return { name: numNm, typo: "", idx: idx - numHit[0].length };
                         var bn = baseEmrPatientName(numHit[1]);
                         if (bn) return { name: bn, typo: "", idx: idx - numHit[0].length };
                     }

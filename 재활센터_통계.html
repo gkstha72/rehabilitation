@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-14 b244</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-14 b245</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -9571,8 +9571,6 @@ function matchEvalLabels(text) {
     if (!toks.length && FREE_ONLY_RE.test(t)) toks = [{ label: "버그균형검사", hit: "(프리)평가", idx: 0 }];
     toks.forEach(function(tk) {
         var cands = expandEvalLabel(tk.label, free);
-        // 시간표 "치매척도"를 MMSE&GDS 묶음 오더로 넘겨도 맞다 (2026-12-14 김종남 — 박상규)
-        if (tk.label === "치매척도검사" && cands.indexOf("MMSE&GDS") === -1) cands = cands.concat(["MMSE&GDS"]);
         // "-단순" · "-복잡" 이 적혀 있으면 그 등급만 남긴다
         if (grade) {
             var g = cands.filter(function(lb){ return lb.indexOf(grade) !== -1; });

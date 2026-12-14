@@ -9131,6 +9131,7 @@ function runBatchStats() {
                 res.total = mm.total; res.by = by;
                 res.order = (orderIssues || []).length; res.orderBy = {};
                 (orderIssues || []).forEach(function(x){ res.orderBy[x.section] = (res.orderBy[x.section] || 0) + 1; });
+                try { _evalLastIssues = []; analyzeEvalCheck(); res.evalIssues = (_evalLastIssues || []).slice(); } catch (e2) { res.evalIssues = []; }
                 var B = totalsSheetBlocks();
                 res.nsPT = batchSumCol(B.ns, 1); res.osPT = batchSumCol(B.os, 1);
                 res.nsOT = batchSumCol(B.ns, 3); res.osOT = batchSumCol(B.os, 3);
@@ -9174,7 +9175,24 @@ function renderBatchResults() {
             "<td style='" + td + "'>" + r.nsPT + "</td><td style='" + td + "'>" + r.osPT + "</td><td style='" + td + "'>" + r.nsOT + "</td><td style='" + td + "'>" + r.osOT + "</td>" +
             "<td style='" + td + "'><button class='step-btn' style='padding:3px 10px;font-size:12px;' onclick=\"openBatchDay('" + r.md + "')\">이 날 열기</button></td></tr>";
     });
-    el.innerHTML = h + "</table>";
+    h += "</table>";
+    // 평가 점검 — 날짜별 어긋난 건만 (건수 표는 빼고)
+    var ev = [];
+    R.forEach(function(r) {
+        (r.evalIssues || []).forEach(function(x){ ev.push({ md: r.md, x: x }); });
+    });
+    h += "<div style='margin-top:12px;font-weight:700;color:#16a085;font-size:13px;'>평가 점검</div>";
+    if (!ev.length) h += "<div style='font-size:12px;color:#27ae60;margin-top:3px;'>어긋난 건 없음</div>";
+    else {
+        h += "<table style='border-collapse:collapse;margin-top:4px;'><tr><th style='" + th + "'>날짜</th><th style='" + th + "'>환자</th><th style='" + th + "'>담당</th><th style='" + th + "'>오류 이유</th></tr>";
+        ev.forEach(function(e) {
+            var d = +e.md.slice(0, 2) + "/" + +e.md.slice(3);
+            h += "<tr><td style='" + td + "font-weight:700;'>" + d + "</td><td style='" + td + "'>" + batchEsc(e.x.patient) + "</td><td style='" + td + "'>" +
+                 batchEsc(e.x.who) + "</td><td style='" + td + "text-align:left;white-space:normal;" + (e.x.bad ? "color:#c0392b;" : "color:#a04000;") + "'>" + batchEsc(e.x.reason) + "</td></tr>";
+        });
+        h += "</table>";
+    }
+    el.innerHTML = h;
 }
 
 function analyzeAllInOne() {
@@ -9948,6 +9966,7 @@ function copyEvalNoSlip() {
 }
 
 // silent 이면 표를 그리지 않고 수집한 목록만 돌려준다 (OT 인센티브 카운팅에서 씀)
+var _evalLastIssues = [];
 function analyzeEvalCheck(silent) {
     var area = document.getElementById("evalCheckArea");
     if (!area && !silent) return;
@@ -10224,6 +10243,9 @@ function analyzeEvalCheck(silent) {
     }
     var KIND_ORDER = { noSlip:1, noSched:2, ambig:3, unread:4, dupSched:5, who:6, typo:7 };
     function kindRank(k) { return KIND_ORDER[k] || 9; }
+    // 여러 날짜 집계에서 날짜별로 모아 보여 주려고 남겨 둔다 (2026-12-14)
+    _evalLastIssues = rows.slice().sort(function(a,b){ return kindRank(a.kind) - kindRank(b.kind); })
+        .map(function(r){ return { patient: r.patient, who: whoOf(r), reason: reasonOf(r), bad: r.level === "bad" }; });
 
     var wrap = document.createElement("div");
     wrap.classList.add("section-box");

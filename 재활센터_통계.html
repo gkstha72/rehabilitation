@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-14 b243</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-14 b244</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -9555,13 +9555,9 @@ function expandEvalLabel(label, free) {
     if (free) {
         var fl = all.filter(function(lb){ return /^\[F\]/.test(lb); });
         if (fl.length) return fl;
-    } else {
-        // 프리 표시가 없으면 일반 오더만 — (2026-11-13) 버그균형 · (2026-11-20) MMSE 도 같은 규칙
-        //   "이름 버그균형" = 일반(E6613) · "(프리) 이름 버그균형" = [F](E6613A)
-        //   "MMSE" = 간이정신진단검사(F6216) · "(F)MMSE" = [F]간이정신진단검사(F6216C)
-        var nf = all.filter(function(lb){ return !/^\[F\]/.test(lb); });
-        if (nf.length) return nf;
     }
+    // 프리 표시가 없으면 일반 · [F] 어느 쪽으로 넘겨도 맞다 (2026-12-14 — 이순주 간이인지·버그균형, 김금덕 간이인지 확인)
+    //   "(프리)" · "(F)" 가 적혀 있으면 위에서 [F] 만 남긴다
     return all;
 }
 
@@ -9575,6 +9571,8 @@ function matchEvalLabels(text) {
     if (!toks.length && FREE_ONLY_RE.test(t)) toks = [{ label: "버그균형검사", hit: "(프리)평가", idx: 0 }];
     toks.forEach(function(tk) {
         var cands = expandEvalLabel(tk.label, free);
+        // 시간표 "치매척도"를 MMSE&GDS 묶음 오더로 넘겨도 맞다 (2026-12-14 김종남 — 박상규)
+        if (tk.label === "치매척도검사" && cands.indexOf("MMSE&GDS") === -1) cands = cands.concat(["MMSE&GDS"]);
         // "-단순" · "-복잡" 이 적혀 있으면 그 등급만 남긴다
         if (grade) {
             var g = cands.filter(function(lb){ return lb.indexOf(grade) !== -1; });

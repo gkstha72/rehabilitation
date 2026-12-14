@@ -9116,13 +9116,17 @@ function runBatchStats() {
     if (!batchDates().length) { alert("시간표 시트 날짜와 EMR 날짜가 겹치는 날이 없습니다."); return; }
     var days = batchPickedDates();
     if (!days.length) { alert("집계할 날짜를 하나 이상 골라 주세요."); return; }
+    // 집계 중에 다시 누르면 앞선 집계는 멈추고 새로 시작한다 — 두 번 돌면 날짜가 섞이고 겹쳐 나온다 (2026-12-14)
+    var runId = (_batch.runId || 0) + 1; _batch.runId = runId;
     _batch.results = [];
     var i = 0;
     (function next() {
+        if (_batch.runId !== runId) return;
         if (i >= days.length) { renderBatchResults(); batchStatus(batchSummaryText() + " · ✅ 집계 끝 — 마지막 날(" + +days[days.length-1].md.slice(3) + "일)이 화면에 올라가 있습니다"); return; }
         var day = days[i];
         batchStatus("⏳ " + (i + 1) + " / " + days.length + " · " + +day.md.slice(0, 2) + "/" + +day.md.slice(3) + " 집계 중…");
         setTimeout(function() {
+            if (_batch.runId !== runId) return;
             var res = { md: day.md, neuro: !!day.neuro, msk: !!day.msk, err: "" };
             try {
                 batchLoadDay(day);
@@ -9136,6 +9140,8 @@ function runBatchStats() {
                 res.nsPT = batchSumCol(B.ns, 1); res.osPT = batchSumCol(B.os, 1);
                 res.nsOT = batchSumCol(B.ns, 3); res.osOT = batchSumCol(B.os, 3);
             } catch (e) { res.err = String(e && e.message || e); }
+            if (_batch.runId !== runId) return;
+            _batch.results = _batch.results.filter(function(x){ return x.md !== res.md; });
             _batch.results.push(res);
             renderBatchResults();
             i++; next();
@@ -9154,7 +9160,7 @@ function openBatchDay(md) {
 }
 function renderBatchResults() {
     var el = document.getElementById("batchResultArea"); if (!el) return;
-    var R = _batch.results;
+    var R = _batch.results.slice().sort(function(a, b){ return a.md < b.md ? -1 : a.md > b.md ? 1 : 0; });
     if (!R.length) { el.innerHTML = ""; return; }
     var rooms = [["물리+전기+메디페인","물리"],["작업치료","작업"],["언어치료","언어"],["통증치료","통증"]];
     var th = "padding:4px 7px;border:1px solid #d5dde5;background:#eef3f8;font-size:12px;white-space:nowrap;height:auto;line-height:1.3;";

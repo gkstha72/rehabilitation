@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-15 b247</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-15 b248</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -5894,6 +5894,29 @@ function analyzeH2GaitLogic() {
         return;
     }
     var rows = [];
+    var dIdx0 = (globalEmrHeaderRow || []).findIndex(function(c){ return String(c).trim() === "처방일자"; });
+    // 메디페인 중복 (2026-12-15 정승호 — 같은 날 메디페인 7.0 · 6.0 이 둘 다 넘어감) — 한 환자 하루 메디페인 슬립이 둘 이상이면 오류
+    var mediByPt = {};
+    globalEmrRows.forEach(function(row) {
+        if (!row) return;
+        if (globalEmrDcIdx !== -1 && String(row[globalEmrDcIdx]||"").trim() !== "") return;
+        var code = String(row[globalEmrCodeIdx]||"").trim().replace(/\s+/g,"").toUpperCase();
+        if (!/^MZ012[A-C]?$/.test(code)) return;
+        var day = dIdx0 !== -1 ? String(row[dIdx0] || "").trim().slice(0, 10) : "";
+        var who = globalEmrTherapistIdx !== -1 ? String(row[globalEmrTherapistIdx]||"").trim() : String(row[globalEmrNameIdx]||"").trim();
+        var time = globalEmrTimeIdx !== -1 ? String(row[globalEmrTimeIdx]||"").trim() : "";
+        var key = emrChartOf(row) + "|" + day;
+        var g = mediByPt[key] || (mediByPt[key] = { seen: {}, list: [] });
+        var sk = code + "|" + who + "|" + time;
+        if (g.seen[sk]) return; g.seen[sk] = 1;
+        g.list.push({ kind: "medi", patient: emrPatientLabel(row) || String(row[globalEmrPatientIdx]||"").trim(), who: who, time: time, code: code,
+                      slip: globalEmrSlipNameIdx !== -1 ? String(row[globalEmrSlipNameIdx]||"").trim() : "", day: day });
+    });
+    Object.keys(mediByPt).forEach(function(k) {
+        var L = mediByPt[k].list;
+        if (L.length < 2) return;
+        L.forEach(function(r) { r.others = L.filter(function(o){ return o !== r; }).map(function(o){ return o.code; }).join(", "); rows.push(r); });
+    });
     globalEmrRows.forEach(function(row) {
         if (!row) return;
         if (globalEmrDcIdx !== -1 && String(row[globalEmrDcIdx]||"").trim() !== "") return;
@@ -5913,13 +5936,17 @@ function analyzeH2GaitLogic() {
             code: code, slip: slip
         });
     });
-    rows.sort(function(a,b){ return a.who < b.who ? -1 : a.who > b.who ? 1 : (a.time < b.time ? -1 : 1); });
+    rows.sort(function(a,b){
+        if ((a.kind === "medi") !== (b.kind === "medi")) return a.kind === "medi" ? 1 : -1;
+        if (a.kind === "medi") return a.patient < b.patient ? -1 : a.patient > b.patient ? 1 : ((a.day + a.time) < (b.day + b.time) ? -1 : 1);
+        return a.who < b.who ? -1 : a.who > b.who ? 1 : (a.time < b.time ? -1 : 1); });
     rows.forEach(function(r) {
+        if (r.kind === "medi") { pushIssue("메디페인 중복", r.who, r.patient, r.time, "같은 날 메디페인 오더가 둘 이상 — " + r.slip + " (" + r.code + ") · 같이 넘어간 것 " + r.others); return; }
         if (r.kind === "dosu") pushIssue("비급여 도수", r.who, r.patient, r.time, "8 도수는 EX019([피로,체형교정 목적] 도수치료)로 넘겨야 함 — " + r.slip + " (" + r.code + ")");
         else pushIssue("회Ⅱ 보행", r.who, r.patient, r.time, "[회Ⅱ]보행치료 오더는 쓰지 않음 → [회Ⅱ]매트및이동치료로 — " + r.slip + " (" + r.code + ")");
     });
     var html = "<h3 class='result-header' style='font-size:17px;border-color:" +
-               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019) — " + rows.length + "건</h3>";
+               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 · 메디페인 중복 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019 · 하루 메디페인 2건 이상) — " + rows.length + "건</h3>";
     if (rows.length === 0) {
         html += "<p style='color:#27ae60;font-weight:bold;'>없음</p>";
     } else {
@@ -5930,7 +5957,8 @@ function analyzeH2GaitLogic() {
         rows.forEach(function(r) {
             html += "<tr class='error-cell'><td>" + r.who + "</td><td>" + r.patient + "</td><td>" + r.time +
                     "</td><td style='text-align:left;'>" + r.slip + "</td><td>" + r.code + "</td><td>" +
-                    (r.kind === "dosu" ? "EX019 [피로,체형교정 목적] 도수치료" : "[회Ⅱ]매트및이동치료") + "</td></tr>";
+                    (r.kind === "medi" ? (r.day ? r.day.slice(5).replace("-", "/") + " · " : "") + "메디페인 하나만 — 같이 넘어간 것 " + r.others
+                     : r.kind === "dosu" ? "EX019 [피로,체형교정 목적] 도수치료" : "[회Ⅱ]매트및이동치료") + "</td></tr>";
         });
         html += "</tbody></table></div>";
     }

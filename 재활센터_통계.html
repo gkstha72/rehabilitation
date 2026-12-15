@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-15 b246</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-15 b247</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -1150,6 +1150,10 @@ function parsePastedText(pastedData) {
     return matrix;
 }
 
+// 체외충격파 줄임 표기 "ES6이름" = "ESWT6이름" (2026-12-15) — 숫자(3·6·9·15)가 붙은 ES 만 바꾼다 (EST 등은 그대로)
+function eswtAlias(t) {
+    return String(t || "").replace(/(^|[^A-Za-z])ES\s*(3|6|9|15)(?=\s*[가-힣])/gi, "$1ESWT$2");
+}
 function distributeMatrix(matrix, tableId, targetElement, fmt) {
     var startRow = parseInt(targetElement.getAttribute("data-row")) || 0;
     var startCol = parseInt(targetElement.getAttribute("data-col")) || 0;
@@ -1157,11 +1161,12 @@ function distributeMatrix(matrix, tableId, targetElement, fmt) {
         for (var j = 0; j < matrix[i].length; j++) {
             var tr = startRow + i; var tc = startCol + j;
             if (tr < ROW_COUNT && tc < COL_COUNT) {
-                var textData = matrix[i][j].replace(/^"|"$/g,"").trim();
+                var textData = eswtAlias(matrix[i][j].replace(/^"|"$/g,"").trim());
                 var inp = document.getElementById(tableId+"-cell-"+tr+"-"+tc);
                 if (inp) { textData = textData.replace(/\r?\n|\r/g," "); inp.value = textData; inp.style.height="auto"; inp.style.height=inp.scrollHeight+"px"; }
                 // 밑줄·취소선을 칸에 함께 기록하고, 화면에서도 눈에 보이게 한다
                 var f = (fmt && fmt[i] && fmt[i][j]) ? fmt[i][j] : { u:false, s:false };
+                if (f.lines) f.lines.forEach(function(ln){ ln.text = eswtAlias(ln.text); });
                 setCellFmt(tableId, tr, tc, f);
                 if (inp) {
                     inp.style.textDecoration = f.b ? "" : (f.s ? "line-through" : (f.u ? "underline" : ""));
@@ -1210,7 +1215,7 @@ function onGridCellTyped(ev) {
     var m = el.id.match(/^(.+)-cell-(\d+)-(\d+)$/); if (!m) return;
     if (gridCellFmt[m[1]]) delete gridCellFmt[m[1]][m[2] + "-" + m[3]];
     if (ev.type === "change") {
-        var nv = splitGluedPatients(el.value);
+        var nv = splitGluedPatients(eswtAlias(el.value));
         if (nv !== el.value) el.value = nv;
     }
 }
@@ -4707,7 +4712,7 @@ var prescriptionDesc = {
     "호흡":       { emr: "슬립코드: MM290", sched: "시간표에서 B로 시작하는 토큰" },
     "SSP":        { emr: "슬립코드: MM080A", sched: "시간표에서 SSP로 시작하는 토큰" },
     "ESWT3":      { emr: "슬립코드: ESWT3", sched: "시간표에서 ESWT3이 포함된 토큰 (+ 뒤는 제외)\n체외충격파치료3/2000타\n예) ESWT3홍길동" },
-    "ESWT6":      { emr: "슬립코드: ESWT6", sched: "시간표에서 ESWT6이 포함된 토큰 (+ 뒤는 제외)\n체외충격파치료6/3000타" },
+    "ESWT6":      { emr: "슬립코드: ESWT6", sched: "시간표에서 ESWT6이 포함된 토큰 (+ 뒤는 제외) — ES6이름 도 같음\n체외충격파치료6/3000타" },
     "ESWT9":      { emr: "슬립코드: ESWT9", sched: "시간표에서 ESWT9가 포함된 토큰 (+ 뒤는 제외)\n체외충격파치료9/4500타" },
     "ESWT15":     { emr: "슬립코드: ESWT15", sched: "시간표에서 ESWT15가 포함된 토큰 (+ 뒤는 제외)\n체외충격파치료15/7500타" },
     "3.5":        { emr: "슬립코드: EX006", sched: "시간표에서 3.5로 시작하는 토큰" },

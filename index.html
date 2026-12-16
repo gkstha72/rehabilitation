@@ -1669,6 +1669,8 @@ function openSettings() {
   document.getElementById('pwInput').value = '';
   document.getElementById('pwError').style.display = 'none';
   document.getElementById('saveError').style.display = 'none';
+  const sb = document.getElementById('saveBtn');
+  if (sb) { sb.disabled = false; sb.textContent = '저장'; }
   currentPassword = null;
   setTimeout(() => document.getElementById('pwInput').focus(), 100);
 }
@@ -1678,7 +1680,8 @@ function closeSettings() {
 }
 
 function handleModalClick(event) {
-  if (event.target.id === 'settingsModal') closeSettings();
+  // 모달 바깥 클릭으로 닫히지 않도록 비활성화 (입력 중 실수로 닫히는 것 방지)
+  // X 버튼이나 취소 버튼으로만 닫기
 }
 
 function unlockSettings() {
@@ -1858,10 +1861,14 @@ async function saveSettings() {
   if (noticesChanged) payload.notices = validNotices;
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
     const res = await fetch(CONFIG_API_URL, {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: controller.signal
     });
+    clearTimeout(timeoutId);
     const result = await res.json();
 
     if (result.success) {
@@ -1884,7 +1891,10 @@ async function saveSettings() {
       saveBtn.textContent = '저장';
     }
   } catch (err) {
-    saveErr.textContent = '네트워크 오류: ' + err.message;
+    const msg = err.name === 'AbortError'
+      ? '서버 응답이 너무 오래 걸려요 (20초 초과). 다시 시도해주세요.'
+      : '네트워크 오류: ' + err.message;
+    saveErr.textContent = msg;
     saveErr.style.display = 'block';
     saveBtn.disabled = false;
     saveBtn.textContent = '저장';

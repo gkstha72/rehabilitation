@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-15 b248</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-27 b249</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -1152,6 +1152,9 @@ function parsePastedText(pastedData) {
 
 // 체외충격파 줄임 표기 "ES6이름" = "ESWT6이름" (2026-12-15) — 숫자(3·6·9·15)가 붙은 ES 만 바꾼다 (EST 등은 그대로)
 function eswtAlias(t) {
+    // 칸 전체가 두 글자 이름을 띄어 쓴 것("민 정")이면 붙여 쓴다 — 머리글 · 담당 칸 어디서든 같은 사람으로 읽게 (2026-12-27)
+    var m = String(t || "").match(/^\s*([가-힣])\s+([가-힣])(\d?)\s*$/);
+    if (m) return m[1] + m[2] + m[3];
     return String(t || "").replace(/(^|[^A-Za-z])ES\s*(3|6|9|15)(?=\s*[가-힣])/gi, "$1ESWT$2");
 }
 function distributeMatrix(matrix, tableId, targetElement, fmt) {
@@ -1971,7 +1974,7 @@ var NOT_A_NAME = ["근골격계","신경계","재활센터","치료실","담당"
                   // 로봇 · 기구 이름 — 로봇실 머리글에 적혀도 치료사로 세지 않는다
                   "방문재활","재택교육","재택방문","방문","로봇","모닝","엔젤","엑소","알봇","워크봇","에리고","로코맷","클라","런닝","슬라","등속성"];
 function isTherapistNameOnly(raw) {
-    var t = String(raw||"").trim().replace(TH_TITLE_SUFFIX, "").trim();
+    var t = String(raw||"").trim().replace(TH_TITLE_SUFFIX, "").trim().replace(/^([가-힣])\s+([가-힣])(\d?)$/, "$1$2$3");
     if (!/^[가-힣]{2,4}\d?$/.test(t)) return false;   // 동명이인 표기(김수진1) 허용
     if (NOT_A_NAME.indexOf(t) !== -1) return false;
     if (/치료|센터|합계|파트|구분/.test(t)) return false;

@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-27 b249</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b250</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -5885,6 +5885,24 @@ var H2_GAIT_STOP_FROM = 20261122;   // 이 날짜(처방일자)부터 회Ⅱ 보
 //   [회Ⅲ]보행치료(IM302001~016)는 해당 없음.
 // (2026-12-13) 비급여 도수 "8이름" 은 EX019([피로,체형교정 목적] 도수치료)로 넘긴다 — EX002 로 넘어가면 오류
 var DOSU_EX002_STOP_FROM = 20261201;
+// 원장님 휴가 전과 — 그 기간엔 담당의가 바뀌므로 옛 담당의(아이디 마감) 앞으로 넘어간 오더는 오류 (2027-01 김민현 원장님 휴가)
+//   from · to: 처방일자 YYYYMMDD (to 포함). 09:00 전과 · 다음 날 09:00 재전과라 날짜 단위로 본다.
+var DOCTOR_TRANSFERS = [
+    { doc: /김민현|재활의학과\s*5/, fromLabel: "RM5 김민현", toLabel: "RM4", from: 20270101, to: 20270103 },
+    { doc: /김민현|재활의학과\s*5/, fromLabel: "RM5 김민현", toLabel: "RM4", from: 20270105, to: 20270110 }
+];
+function doctorTransferOf(row) {
+    if (globalEmrDoctorIdx === -1 || !DOCTOR_TRANSFERS.length) return null;
+    var dIdx = (globalEmrHeaderRow || []).findIndex(function(c){ return String(c).trim() === "처방일자"; });
+    var dd = dIdx !== -1 ? parseAnyDate(String(row[dIdx] || "")) : null;
+    if (!dd) return null;
+    var n = dd.y * 10000 + dd.mo * 100 + dd.d, doc = String(row[globalEmrDoctorIdx] || "");
+    for (var i = 0; i < DOCTOR_TRANSFERS.length; i++) {
+        var t = DOCTOR_TRANSFERS[i];
+        if (n >= t.from && n <= t.to && t.doc.test(doc)) return { t: t, doc: doc.trim(), day: dd.mo + "/" + dd.d };
+    }
+    return null;
+}
 function isOldDosuOrder(code) { return /^EX002$/.test(code); }
 function isH2GaitOrder(code, slip) {
     return /^IM302(0[1-9]|1[0-6])$/.test(code) || /\[\s*회\s*(Ⅱ|II|2)\s*\]\s*보행/.test(String(slip||""));
@@ -5925,8 +5943,15 @@ function analyzeH2GaitLogic() {
         if (globalEmrDcIdx !== -1 && String(row[globalEmrDcIdx]||"").trim() !== "") return;
         var code = String(row[globalEmrCodeIdx]||"").trim().replace(/\s+/g,"").toUpperCase();
         var slip = globalEmrSlipNameIdx !== -1 ? String(row[globalEmrSlipNameIdx]||"").trim() : "";
-        var kind = isH2GaitOrder(code, slip) ? "gait" : isOldDosuOrder(code) ? "dosu" : "";
+        var trf = doctorTransferOf(row);
+        var kind = isH2GaitOrder(code, slip) ? "gait" : isOldDosuOrder(code) ? "dosu" : trf ? "doc" : "";
         if (!kind) return;
+        if (kind === "doc") {
+            rows.push({ kind: "doc", patient: emrPatientLabel(row) || String(row[globalEmrPatientIdx]||"").trim(),
+                who: globalEmrTherapistIdx !== -1 ? String(row[globalEmrTherapistIdx]||"").trim() : String(row[globalEmrNameIdx]||"").trim(),
+                time: globalEmrTimeIdx !== -1 ? String(row[globalEmrTimeIdx]||"").trim() : "", code: code, slip: slip, trf: trf });
+            return;
+        }
         // 처방일자가 금지 시작일 전이면 넘어가도 괜찮다
         var dIdx = (globalEmrHeaderRow || []).findIndex(function(c){ return String(c).trim() === "처방일자"; });
         var dd = dIdx !== -1 ? parseAnyDate(String(row[dIdx] || "")) : null;
@@ -5944,12 +5969,13 @@ function analyzeH2GaitLogic() {
         if (a.kind === "medi") return a.patient < b.patient ? -1 : a.patient > b.patient ? 1 : ((a.day + a.time) < (b.day + b.time) ? -1 : 1);
         return a.who < b.who ? -1 : a.who > b.who ? 1 : (a.time < b.time ? -1 : 1); });
     rows.forEach(function(r) {
+        if (r.kind === "doc") { pushIssue("전과 기간 담당의", r.who, r.patient, r.time, r.trf.day + " 은 " + r.trf.t.toLabel + " 로 전과된 기간 — " + r.trf.doc + " 앞으로 넘어감 · " + r.slip + " (" + r.code + ")"); return; }
         if (r.kind === "medi") { pushIssue("메디페인 중복", r.who, r.patient, r.time, "같은 날 메디페인 오더가 둘 이상 — " + r.slip + " (" + r.code + ") · 같이 넘어간 것 " + r.others); return; }
         if (r.kind === "dosu") pushIssue("비급여 도수", r.who, r.patient, r.time, "8 도수는 EX019([피로,체형교정 목적] 도수치료)로 넘겨야 함 — " + r.slip + " (" + r.code + ")");
         else pushIssue("회Ⅱ 보행", r.who, r.patient, r.time, "[회Ⅱ]보행치료 오더는 쓰지 않음 → [회Ⅱ]매트및이동치료로 — " + r.slip + " (" + r.code + ")");
     });
     var html = "<h3 class='result-header' style='font-size:17px;border-color:" +
-               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 · 메디페인 중복 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019 · 하루 메디페인 2건 이상) — " + rows.length + "건</h3>";
+               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 · 메디페인 중복 · 전과 기간 담당의 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019 · 하루 메디페인 2건 이상 · 휴가 전과 기간 옛 담당의) — " + rows.length + "건</h3>";
     if (rows.length === 0) {
         html += "<p style='color:#27ae60;font-weight:bold;'>없음</p>";
     } else {
@@ -5960,7 +5986,7 @@ function analyzeH2GaitLogic() {
         rows.forEach(function(r) {
             html += "<tr class='error-cell'><td>" + r.who + "</td><td>" + r.patient + "</td><td>" + r.time +
                     "</td><td style='text-align:left;'>" + r.slip + "</td><td>" + r.code + "</td><td>" +
-                    (r.kind === "medi" ? (r.day ? r.day.slice(5).replace("-", "/") + " · " : "") + "메디페인 하나만 — 같이 넘어간 것 " + r.others
+                    (r.kind === "doc" ? r.trf.day + " · 담당의 " + r.trf.doc + " → " + r.trf.t.toLabel + " 로 다시 넘기기" : r.kind === "medi" ? (r.day ? r.day.slice(5).replace("-", "/") + " · " : "") + "메디페인 하나만 — 같이 넘어간 것 " + r.others
                      : r.kind === "dosu" ? "EX019 [피로,체형교정 목적] 도수치료" : "[회Ⅱ]매트및이동치료") + "</td></tr>";
         });
         html += "</tbody></table></div>";

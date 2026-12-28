@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b251</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b252</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -2220,7 +2220,12 @@ function elecStaffSkipPainLabels(emrStats, timeStats) {
         var parts = key.split("\u0000"), n = parts[0], lb = parts[1] || "H1";
         if (!emrStats[n] || !(lb in emrStats[n])) return;
         var sched = (timeStats[n] && timeStats[n][lb]) || 0;
-        if (emrStats[n][lb] > sched) emrStats[n][lb] = Math.max(sched, emrStats[n][lb] - pH1[key]);
+        if (emrStats[n][lb] <= sched) return;
+        if (lb === "SSP") {
+            // (2026-12-28) SSP 는 통증 시간표에 적힌 만큼 물리 대조표 시간표 칸에도 넣어서 "맞음"으로 보이게 한다
+            if (!timeStats[n]) timeStats[n] = {};
+            timeStats[n][lb] = sched + Math.min(pH1[key], emrStats[n][lb] - sched);
+        } else emrStats[n][lb] = Math.max(sched, emrStats[n][lb] - pH1[key]);
     });
     var ex = window._staffExtraPT || {}, elec = {};
     Object.keys(ex).forEach(function(w){ Object.keys(ex[w] || {}).forEach(function(n){ if (ex[w][n] && ex[w][n].elec && !ex[w][n].visit) elec[n] = 1; }); });

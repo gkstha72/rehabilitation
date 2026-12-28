@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b250</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b251</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -1547,6 +1547,11 @@ else { initOnLoad(); }
             if (!gb) return;
             Object.keys(gb).forEach(function(gid) {
                 var buf = gb[gid];
+                // (2026-12-28) 12월부터 신경계 · 근골 시트 둘 다에 같은 통증(열전기) 표가 들어 있다 — 똑같은 구역은 한 번만 넣는다 (두 번 들어가면 통증 건수가 두 배)
+                if (ward === "msk" && wardBuffers.neuro && wardBuffers.neuro[gid]) {
+                    var sameTxt = function(b){ return JSON.stringify((b.cols || []).map(function(rows){ return rows.map(function(r){ return (r || []).map(function(x){ return String(x || "").replace(/\s+/g, ""); }).join("|"); }).join("\n"); })); };
+                    if (sameTxt(wardBuffers.neuro[gid]) === sameTxt(buf)) { report[ward].push(buf.name + " (신경계와 같은 표 — 한 번만)"); return; }
+                }
                 var colOffset = nextFreeCol(gid), start = colOffset;
                 buf.cols.forEach(function(subRows, bi) {
                     if (!subRows.length) return;
@@ -2197,8 +2202,11 @@ function painGridH1ByTherapist() {
                 if (!th) continue;
                 var el = document.getElementById("painGridTable-cell-"+r+"-"+c);
                 var ct = el ? liveCellText("painGridTable", r, c, el.value.trim()) : "";
-                if (!ct || cellValIsBlankOrInvalid(ct) || ct.toUpperCase().indexOf("H1") === -1) continue;
-                out[th] = (out[th] || 0) + 1;
+                if (!ct || cellValIsBlankOrInvalid(ct)) continue;
+                var cu = ct.toUpperCase();
+                if (cu.indexOf("H1") !== -1) out[th] = (out[th] || 0) + 1;
+                // (2026-12-28) SSP 도 같은 식 — 통증 시간표 "김연희SSP" 를 지영헌 선생님이 넘기면 물리 대조표에서 빼 준다
+                if (cu.indexOf("SSP") !== -1) { var k2 = th + "\u0000SSP"; out[k2] = (out[k2] || 0) + 1; }
             }
         }
     } catch (e) {}
@@ -2208,10 +2216,11 @@ function elecStaffSkipPainLabels(emrStats, timeStats) {
     // 물리 칸에는 "통증"만 적고 통증 시간표에 H1 환자를 적은 경우(주말 통증 담당 등) —
     //   그 H1 액팅은 통증 대조표에서 맞추므로 물리 대조표에서는 통증 시간표 H1 만큼 빼 준다 (물리 칸 H1 보다 적게는 안 뺌)
     var pH1 = painGridH1ByTherapist();
-    Object.keys(pH1).forEach(function(n) {
-        if (!emrStats[n] || !("H1" in emrStats[n])) return;
-        var sched = (timeStats[n] && timeStats[n]["H1"]) || 0;
-        if (emrStats[n]["H1"] > sched) emrStats[n]["H1"] = Math.max(sched, emrStats[n]["H1"] - pH1[n]);
+    Object.keys(pH1).forEach(function(key) {
+        var parts = key.split("\u0000"), n = parts[0], lb = parts[1] || "H1";
+        if (!emrStats[n] || !(lb in emrStats[n])) return;
+        var sched = (timeStats[n] && timeStats[n][lb]) || 0;
+        if (emrStats[n][lb] > sched) emrStats[n][lb] = Math.max(sched, emrStats[n][lb] - pH1[key]);
     });
     var ex = window._staffExtraPT || {}, elec = {};
     Object.keys(ex).forEach(function(w){ Object.keys(ex[w] || {}).forEach(function(n){ if (ex[w][n] && ex[w][n].elec && !ex[w][n].visit) elec[n] = 1; }); });

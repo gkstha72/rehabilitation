@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b253</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-29 b254</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -6711,7 +6711,10 @@ function analyzeDischargeLogic() {
             if (!row) return;
             if (globalEmrDcIdx !== -1 && String(row[globalEmrDcIdx]||"").trim() !== "") return;
             var pt = globalEmrPatientIdx !== -1 ? String(row[globalEmrPatientIdx]||"").trim() : "";
-            if (pt !== nm && pt !== resolveEmrPatientName(nm)) return;
+            // 동명이인은 차트번호로 가른다 — "김영재" 퇴원 점검에 김영재2(다른 차트) 액팅이 섞이지 않게 (2026-12-29)
+            var dupLb = (typeof dupLabelOf === "function") ? dupLabelOf(row) : null;
+            if (dupLb) { if (dupLb !== nm) return; }
+            else if (pt !== nm && pt !== resolveEmrPatientName(nm)) return;
             acts.push({
                 code: String(row[globalEmrCodeIdx]||"").trim().replace(/\s+/g,"").toUpperCase(),
                 slip: globalEmrSlipNameIdx !== -1 ? String(row[globalEmrSlipNameIdx]||"").trim() : "",

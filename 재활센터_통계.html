@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b252</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-28 b253</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -6084,7 +6084,8 @@ function dupNameHasPatient(text, name) {
     while (i !== -1) {
         var prev = i > 0 ? t.charAt(i-1) : "";
         var rest = t.slice(i + name.length);
-        var ok = !/[가-힣]/.test(prev);
+        // 앞에 한글이 붙으면 다른 사람 이름의 일부 — 단 "도수박창규"처럼 도수 표기 바로 뒤는 그 사람이다 (2026-12-28)
+        var ok = !/[가-힣]/.test(prev) || /(^|[^가-힣])도수$/.test(t.slice(0, i));
         if (ok) {
             var digits = rest.match(/^[0-9]+/);
             if (digits) {
@@ -8218,7 +8219,8 @@ function textHasPatient(text, name) {
     while (i !== -1) {
         var prev = i > 0 ? t.charAt(i-1) : "";
         var rest = t.slice(i + name.length);
-        var ok = !/[가-힣]/.test(prev);
+        // 앞에 한글이 붙으면 다른 사람 이름의 일부 — 단 "도수박창규"처럼 도수 표기 바로 뒤는 그 사람이다 (2026-12-28)
+        var ok = !/[가-힣]/.test(prev) || /(^|[^가-힣])도수$/.test(t.slice(0, i));
         if (ok) {
             var digits = rest.match(/^[0-9]+/);
             if (digits) {

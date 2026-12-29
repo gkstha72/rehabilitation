@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-29 b255</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-29 b256</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -362,7 +362,6 @@ td.clickable:hover { opacity:0.75; }
   <div class="oc-row"><span class="oc-no" style="background:#8e44ad;">4</span><span class="oc-t">보행로봇</span><span class="oc-d">— 보행로봇에 회Ⅲ보행치료가 함께 나갔는지</span></div>
   <div class="oc-row"><span class="oc-no" style="background:#d35400;">5</span><span class="oc-t">동시간 치료 겹침</span><span class="oc-d">— 같은 환자가 같은 시간에 두 치료사에게 잡혀 있는지</span></div>
   <div class="oc-row"><span class="oc-no" style="background:#7f8c8d;">6</span><span class="oc-t">담당 불일치</span><span class="oc-d">— 한 오더의 슬립 액팅과 코드 액팅이 서로 다른 사람으로 넘어갔는지</span></div>
-  <div class="oc-row"><span class="oc-no" style="background:#16a085;">7</span><span class="oc-t">도수 ↔ 보행/매트</span><span class="oc-d">— 관리급여 도수와 보행·매트를 같은 날 함께 넘겼는지</span></div>
   <div class="oc-row"><span class="oc-no" style="background:#e67e22;">8</span><span class="oc-t">통증 처방 시간</span><span class="oc-d">— 통증 처방이 전기치료실 기준 시간대로 액팅됐는지</span></div>
   <div class="oc-row"><span class="oc-no" style="background:#2c3e50;">9</span><span class="oc-t">동명이인</span><span class="oc-d">— 이름이 같은 환자끼리 오더가 서로 바뀌어 넘어가지 않았는지</span></div>
 </div>
@@ -7550,7 +7549,7 @@ function analyzeOrderCheckAll() {
         ["④ 보행로봇",       analyzeRobotGaitLogic,    "robotGaitArea"],
         ["⑤ 겹침",           analyzeOverlapLogic,      "overlapArea"],
         ["⑥ 담당 불일치",    analyzeSlipDetailLogic,   "slipDetailArea"],
-        ["⑦ 도수 충돌",      analyzeDosuConflictLogic, "dosuConflictArea"],
+        // ⑦ 관리급여 도수 ↔ 보행/매트 — 점검에서 뺌 (2026-12-29 요청)
         ["⑧ 통증 시간",      analyzePainTimeLogic,     "painTimeArea"],
         ["⑨ 동명이인",       analyzeDupNameLogic,      "dupNameArea"],
         ["⑩ 쓰지 않는 오더",       analyzeH2GaitLogic,       "h2GaitArea"]

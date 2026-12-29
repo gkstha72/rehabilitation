@@ -249,7 +249,7 @@ label.cb{gap:7px}
 
   <section class="pane" id="p-gaorder" hidden>
     <div class="bar">
-      <span class="n">슬립 회차와 청구 코드가 어긋난 <b>오더</b>입니다. 세부코드 끝이 <b>001~009</b>면 가산이 붙은 청구, <b>M</b>으로 시작하면 비회복기 청구입니다. 오더를 고치기 전까지 매일 반복됩니다.</span>
+      <span class="n">슬립 회차와 청구 코드가 어긋난 <b>오더</b>입니다. 세부코드가 <b>M</b>으로 시작하면 가산 체크가 풀린 비회복기 청구입니다. 오더를 고치기 전까지 매일 반복됩니다.</span>
       <span class="sp"></span><span class="n" id="gaCount"></span>
       <button id="gaCopy" class="btn">엑셀로 복사</button>
     </div>
@@ -619,7 +619,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function gaNote(o) {
     if (o.codeKind === 'M') return o.hoeLbl + ' 오더인데 비회복기 코드로 청구되어 있습니다. (가산 체크 풀림)';
     if (o.codeKind === 'add') return o.hoeLbl + ' 오더인데 가산이 붙어 청구되어 있습니다.';
-    return o.hoeLbl + ' 오더인데 가산 없이 청구되어 있습니다.';
+    return o.hoeLbl + ' 오더인데 같은 날 같은 치료와 달리 가산 없이 청구되어 있습니다.';
   }
 
   function run(rowsRaw, cfg) {
@@ -677,6 +677,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     // === 3-0단계 : 세부코드별 실제 청구 회차 ===
     var dCH = {}, dCHn = {}, dTop = {}, codeHoeMap = {}, dCodeName = {};
     var dCHd = {}, dCHdn = {}, dTopD = {}, codeHoeDate = {}, dMixed = {};
+    var styD = {};   // 날짜+세부명칭 → 회3 슬립의 세부코드 양식 분포
     var hasCode = C['세부코드'] >= 0;
     if (hasCode) {
       for (i = 0; i < n; i++) {
@@ -687,6 +688,19 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         if (!hl) continue;
         dCH[ck + '\u0002' + hl] = (dCH[ck + '\u0002' + hl] || 0) + 1;
         dCHn[ck] = (dCHn[ck] || 0) + 1;
+        if (hl === '회3') {
+          //  그 날 그 치료의 회3 청구가 '001 양식'으로 나오는지 '기본코드 양식'으로 나오는지.
+          //  EMR이 2026-12-23부터 001을 떼고 내보내기 시작해서, 양식을 날짜별로 본다.
+          var d0 = normDate(data[i][C['처방일자']]);
+          var sk0 = d0 + '\u0002' + String(f(data[i], '세부명칭'));
+          var sv = (styD[sk0] = styD[sk0] || { add: 0, base: 0 });
+          var svD = (styD[d0] = styD[d0] || { add: 0, base: 0 });
+          var dg0 = ck.replace(/^[A-Za-z]+/, '');
+          if (ck.charAt(0) !== 'M') {
+            var kk0 = dg0.length >= 6 && /00[1-9]$/.test(dg0) ? 'add' : 'base';
+            sv[kk0]++; svD[kk0]++;
+          }
+        }
         var dk = normDate(data[i][C['처방일자']]) + '\u0002' + ck;
         dCHd[dk + '\u0002' + hl] = (dCHd[dk + '\u0002' + hl] || 0) + 1;
         dCHdn[dk] = (dCHdn[dk] || 0) + 1;
@@ -774,7 +788,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         st: sS, et: sE,
         stat: '', pnTitle: '', pnBy: '', memo: '',
         hoe: '', min: '', qty: '', expQ: '', qStat: '',
-        hoeLbl: '', hoeCode: '', hoeJudge: '', hoeMix: '', codeKind: '', pnFlag: ''
+        hoeLbl: '', hoeCode: '', hoeJudge: '', hoeMix: '', codeKind: '', codeTells: false, pnFlag: ''
       };
       R[i] = o;
 
@@ -806,9 +820,19 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       var lblN0 = hoeNum(hoeLbl);
       o.hoeLbl = hoeLbl; o.hoeCode = hoeCode; o.codeKind = kind;
       o.hoeJudge = '';
-      if (hoeLbl && kind) {
+      //  세부코드로 가산 여부를 판단할 수 있는 날인지부터 본다.
+      //  그 날 그 치료의 회3 청구가 001 양식으로 나와야 코드가 회차를 구분한다는 뜻이다.
+      //  (EMR이 2026-12-23부터 001을 떼고 내보내기 시작해, 그 뒤로는 코드로 가산을 알 수 없다.
+      //   가산이 체크된 오더도 기본코드·M계열로 찍혀 나오는 것을 실제로 확인했다.)
+      //  그 치료의 그 날 건수가 적으면 그 날 전체 양식으로 대신 본다.
+      var sv2 = styD[o.date + '\u0002' + o.item];
+      var tt2 = sv2 ? sv2.add + sv2.base : 0;
+      if (tt2 < 3) { sv2 = styD[o.date]; tt2 = sv2 ? sv2.add + sv2.base : 0; }
+      var codeTells = tt2 >= 3 && sv2.add * 10 >= tt2 * 8;
+      o.codeTells = codeTells;
+      if (hoeLbl && kind && codeTells) {
         if (kind === 'M') o.hoeJudge = '가산체크확인';
-        else if (lblN0 === 3 && kind !== 'add') o.hoeJudge = '가산체크확인';
+        else if (lblN0 === 3 && kind === 'base') o.hoeJudge = '가산체크확인';
         else if (lblN0 >= 1 && lblN0 <= 2 && kind === 'add') o.hoeJudge = '가산체크확인';
       }
       o.hoe = hoeLbl;
@@ -1000,7 +1024,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     }
 
     // === 3-4단계 : 회차 검사 + 집계 ===
-    var cnt = {}, cHoeCode = 0, cHoeMix = 0, cNoPN = 0, dDay = {};
+    var cnt = {}, cHoeCode = 0, cHoeMix = 0, cNoPN = 0, dDay = {}, cNoTell = 0, dNoTell = {};
     for (i = 0; i < n; i++) {
       var o2 = R[i];
       if (aStat[i] === '일치') {
@@ -1033,6 +1057,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
       }
       if (o2.hoeJudge === '가산체크확인') cHoeCode++;
+      if (o2.hoeLbl && !o2.codeTells) { cNoTell++; dNoTell[o2.date] = 1; }
       dDay[o2.date] = (dDay[o2.date] || 0) + 1;
       o2.stat = aStat[i];
       o2.memo = aMemo[i];
@@ -1440,7 +1465,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       rows: R, n: n, cnt: cnt, cntQ: cntQ, orph: orph, todo: todo, notice: notice,
       cmp: cmp, cDup: cDup, cOver: cOver, cNone: cNone,
       grp: grp, cover: cover, codeTable: codeTable,
-      cHoeCode: cHoeCode, cHoeMix: cHoeMix, gaOrd: gaOrd, cNoPN: cNoPN,
+      cHoeCode: cHoeCode, cHoeMix: cHoeMix, gaOrd: gaOrd, cNoTell: cNoTell, noTellDays: Object.keys(dNoTell).sort(), cNoPN: cNoPN,
       hasPNCol: C['PN'] >= 0, hasCodeCol: hasCode,
       headerRow: hRow
     };
@@ -1587,6 +1612,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       { k: '공지 대상', v: S.notice.length.toLocaleString(), tone: S.notice.length ? 'warn' : 'ok' },
       { k: '기록없음', v: ((c['기록없음'] || 0) + (c['PN기록없음'] || 0)).toLocaleString(), tone: 'bad' },
       { k: '가산체크확인', v: S.cHoeCode.toLocaleString(), tone: S.cHoeCode ? 'warn' : '' },
+      { k: '가산 점검 불가', v: (S.cNoTell || 0).toLocaleString(), tone: (S.cNoTell || 0) ? 'bad' : 'ok' },
       { k: '액팅없음', v: (S.cNone || 0).toLocaleString(), tone: (S.cNone || 0) ? 'warn' : '' },
       { k: '기록초과', v: ((S.cOver || 0) + (S.cDup || 0)).toLocaleString(), tone: ((S.cOver || 0) + (S.cDup || 0)) ? 'warn' : '' },
       { k: '빠진 날짜', v: miss.toLocaleString(), tone: miss ? 'bad' : 'ok' }
@@ -2001,9 +2027,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function renderGa() {
     var g = S.gaOrd || [];
     var days = g.reduce(function (a, b) { return a + b.days; }, 0);
-    $('#gaCount').textContent = g.length ? (g.length.toLocaleString() + '개 오더 · 연 ' + days.toLocaleString() + '일') : '';
+    var nt = (S.noTellDays || []);
+    $('#gaCount').textContent = (g.length ? (g.length.toLocaleString() + '개 오더 · 연 ' + days.toLocaleString() + '일') : '') +
+      (nt.length ? '   /   점검 불가 ' + (S.cNoTell || 0).toLocaleString() + '건 (' + nt[0].slice(5) + '~' + nt[nt.length - 1].slice(5) + ')' : '');
     if (!g.length) {
-      $('#gaBody').innerHTML = '<p class="empty">슬립 회차와 청구 코드가 모두 맞습니다.</p>';
+      $('#gaBody').innerHTML = '<p class="empty">슬립 회차와 청구 코드가 모두 맞습니다.' +
+        (nt.length ? '<br><span class="hint">다만 ' + esc(nt[0].slice(5)) + '~' + esc(nt[nt.length - 1].slice(5)) +
+          ' 구간은 세부코드가 회차를 구분하지 못해 가산을 확인하지 못했습니다.</span>' : '') + '</p>';
       return;
     }
     $('#gaBody').innerHTML = '<table class="t"><tr>' +
@@ -2144,6 +2174,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       '<tr><td>가산체크확인</td><td class="num">' + S.cHoeCode + '</td><td>슬립 회차와 청구 코드가 어긋난 액팅</td></tr>' +
       '<tr><td>&nbsp;&nbsp;↳ 가산 누락 오더</td><td class="num">' + (S.gaOrd || []).length +
       '</td><td>고칠 대상이 되는 오더 수 (가산누락 탭)</td></tr>' +
+      '<tr><td>가산 점검 불가</td><td class="num">' + (S.cNoTell || 0) +
+      '</td><td>세부코드가 회차를 구분하지 못해 가산을 확인할 수 없는 청구' +
+      ((S.noTellDays || []).length ? ' — ' + S.noTellDays[0].slice(5) + '~' + S.noTellDays[S.noTellDays.length - 1].slice(5) : '') +
+      '</td></tr>' +
       '<tr><td>회차불일치</td><td class="num">' + (c['회차불일치'] || 0) + '</td><td>PN 회차 표기가 실제 청구 회차와 다름</td></tr>' +
       '<tr><td>회차표기누락</td><td class="num">' + (c['회차표기누락'] || 0) + '</td><td>표기가 필요한 회차인데 PN에 없음</td></tr>' +
       '<tr><td>회차별 건수 차이</td><td class="num">' + S.grp.length + '</td><td>심사과 표기 방식</td></tr>' +

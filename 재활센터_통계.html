@@ -148,7 +148,7 @@ td.clickable:hover { opacity:0.75; }
 </head>
 <body>
 <div class="container">
-<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-30 b257</span></div>
+<div style="text-align:right;margin:-8px 0 6px;font-size:18px;font-weight:900;color:#c0392b;letter-spacing:.5px;">버전 <span id="buildStamp">2026-12-30 b258</span></div>
 <h1 class="main-title">&#127973; EMR 청구 &#8596; 시간표 실적 마감 교차 대조 시스템</h1>
 <div id="dateBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:10px;
      background:linear-gradient(90deg,#eaf4fb,#f7fbfe);border:1px solid #cfe3f2;">
@@ -5987,8 +5987,10 @@ function analyzeH2GaitLogic() {
         if (r.kind === "dosu") pushIssue("비급여 도수", r.who, r.patient, r.time, "8 도수는 EX019([피로,체형교정 목적] 도수치료)로 넘겨야 함 — " + r.slip + " (" + r.code + ")");
         else pushIssue("회Ⅱ 보행", r.who, r.patient, r.time, "[회Ⅱ]보행치료 오더는 쓰지 않음 → [회Ⅱ]매트및이동치료로 — " + r.slip + " (" + r.code + ")");
     });
+    // 전과 기간 담당의는 ⑩ 표엔 안 띄우고 오더 점검 복붙 칸에만 (2026-12-30 요청)
+    rows = rows.filter(function(r){ return r.kind !== "doc"; });
     var html = "<h3 class='result-header' style='font-size:17px;border-color:" +
-               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 · 메디페인 중복 · 전과 기간 담당의 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019 · 하루 메디페인 2건 이상 · 휴가 전과 기간 옛 담당의) — " + rows.length + "건</h3>";
+               (rows.length ? "#c0392b" : "#16a085") + ";'>⑩ 쓰지 않는 오더 · 메디페인 중복 (회Ⅱ 보행 → 매트 · 8 도수 EX002 → EX019 · 하루 메디페인 2건 이상) — " + rows.length + "건</h3>";
     if (rows.length === 0) {
         html += "<p style='color:#27ae60;font-weight:bold;'>없음</p>";
     } else {

@@ -1590,10 +1590,10 @@ const DAY_NAMES = ['일요일','월요일','화요일','수요일','목요일','
 // 요일별 배너 (0=일, 1=월, ..., 5=금, 6=토)
 // 여기에 항목 추가하면 해당 요일에만 자동으로 뜹니다
 const DAY_BANNERS = {
-  5: { icon: '📋', text: '오늘은 금요일! 주말시간표 배부하기 !!!' }
+  5: { icon: '📋', text: '오늘은 금요일! 주말시간표 전달하기 !!!' }
 };
 
-// 한국 공휴일 목록 (평일 공휴일 전날에 자동으로 "휴일 시간표 배부" 알림 뜹니다)
+// 한국 공휴일 목록 (평일 공휴일 전날에 자동으로 "휴일 시간표 전달" 알림 뜹니다)
 // yyyy-mm-dd 형식. 매년 연말에 다음 해 공휴일 추가하세요.
 const KOREAN_HOLIDAYS = [
   // 2026
@@ -1607,7 +1607,23 @@ const KOREAN_HOLIDAYS = [
   '2026-10-05', // 개천절 대체공휴일
   '2026-10-09', // 한글날
   '2026-12-25', // 성탄절
-  // 2027 (확정 시 업데이트)
+  // 2027
+  '2027-01-01', // 신정 (금)
+  '2027-02-06', '2027-02-07', '2027-02-08', // 설날 연휴 (토·일·월)
+  '2027-02-09', // 설날 대체공휴일 (화)
+  '2027-03-01', // 삼일절 (월)
+  '2027-05-05', // 어린이날 (수)
+  '2027-05-13', // 부처님오신날 (목)
+  '2027-06-06', // 현충일 (일)
+  '2027-08-15', // 광복절 (일)
+  '2027-08-16', // 광복절 대체공휴일 (월)
+  '2027-09-14', '2027-09-15', '2027-09-16', // 추석 연휴 (화·수·목)
+  '2027-10-03', // 개천절 (일)
+  '2027-10-04', // 개천절 대체공휴일 (월)
+  '2027-10-09', // 한글날 (토)
+  '2027-10-11', // 한글날 대체공휴일 (월)
+  '2027-12-25', // 성탄절 (토)
+  '2027-12-27', // 성탄절 대체공휴일 (월)
 ];
 
 let currentNotices = [];        // 서버에서 로드한 공지 (대시보드 표시용)
@@ -2023,19 +2039,43 @@ function renderDashboard() {
   // 배너 (요일별 + 공휴일 전날)
   const banners = [];
 
-  // 1. 요일별 배너
-  if (DAY_BANNERS[dow]) {
-    banners.push({ ...DAY_BANNERS[dow], type: 'day' });
-  }
-
-  // 2. 내일이 평일 공휴일이면 배너 추가
+  // 내일 공휴일 여부 미리 계산
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomorrowDow = tomorrow.getDay();
-  if (tomorrowDow >= 1 && tomorrowDow <= 5 && isKoreanHoliday(tomorrow)) {
+  const tomorrowIsHoliday = isKoreanHoliday(tomorrow);
+  const todayIsHoliday = isKoreanHoliday(now);
+
+  // 1. 금요일 특별 처리 (금요일이 공휴일이면 배너 안 띄움)
+  if (dow === 5 && !todayIsHoliday) {
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + 3);
+    if (isKoreanHoliday(monday)) {
+      banners.push({
+        icon: '🎉',
+        text: '다음주 월요일도 공휴일! 연휴 시간표 전달하기 !!!',
+        type: 'holiday'
+      });
+    } else {
+      banners.push({ ...DAY_BANNERS[5], type: 'day' });
+    }
+  } else if (dow !== 5 && DAY_BANNERS[dow]) {
+    banners.push({ ...DAY_BANNERS[dow], type: 'day' });
+  }
+
+  // 2. 목요일인데 내일(금)이 공휴일이면 → 주말 포함 전달 안내
+  if (dow === 4 && tomorrowIsHoliday) {
     banners.push({
       icon: '🏥',
-      text: '내일은 공휴일! 휴일 시간표 배부하기 !!!',
+      text: '내일 금요일 공휴일! 주말 포함 휴일 시간표 전달하기 !!!',
+      type: 'holiday'
+    });
+  }
+  // 3. 그 외 평일인데 내일이 평일 공휴일(월~목)이면 배너 추가
+  else if (dow !== 5 && tomorrowDow >= 1 && tomorrowDow <= 4 && tomorrowIsHoliday) {
+    banners.push({
+      icon: '🏥',
+      text: '내일은 공휴일! 휴일 시간표 전달하기 !!!',
       type: 'holiday'
     });
   }

@@ -1777,7 +1777,7 @@ function pickBestSheet(wb, targetDate){
       if(!m) continue;
       const mo = +m[1], da = +m[2];
       if(mo < 1 || mo > 12 || da < 1 || da > 31) continue;
-      const key = mo * 100 + da;
+      const key = new Date(inferYear(mo, da, state.date), mo - 1, da).getTime();   // 12_31과 01_01이 같이 있으면 01_01(내년)이 더 늦다
       if(key > bestKey){ bestKey = key; bestDated = sn; }
     }
     if(bestDated) return bestDated;
@@ -2435,6 +2435,20 @@ function detectFileCategory(ws, range){
   return null;  // 판별 불가 → 버튼 값 사용
 }
 
+// 연도 없는 'M월 D일'·'MM_DD'의 연도: 기준일(없으면 오늘)에 가장 가까운 해.
+//   (12/31에 '1월 1일' 시트를 올리면 올해 1/1이 아니라 내년 1/1)
+function inferYear(mo, d, ref){
+  let base = ref ? new Date(String(ref).length === 10 ? ref + 'T00:00:00' : ref) : new Date();
+  if(isNaN(base.getTime())) base = new Date();
+  const y = base.getFullYear();
+  let best = y, bestDiff = Infinity;
+  for(const cy of [y - 1, y, y + 1]){
+    const diff = Math.abs(new Date(cy, mo - 1, d) - base);
+    if(diff < bestDiff){ bestDiff = diff; best = cy; }
+  }
+  return best;
+}
+
 // 엑셀 상단(보통 A1)에서 'YYYY년 MM월 DD일' 또는 'MM월 DD일' 날짜 추출 → 'YYYY-MM-DD'
 function extractSheetDate(ws, range){
   const maxR = Math.min(range.s.r + 6, range.e.r);
@@ -2447,7 +2461,13 @@ function extractSheetDate(ws, range){
       if(!cell || typeof cell.v !== 'string') continue;
       const m = cell.v.match(RX);
       if(m){
-        const y  = m[1] ? m[1] : String(new Date().getFullYear());
+        // 연도가 적혀 있어도 오늘과 반년 넘게 떨어지면 새해에 연도를 안 바꾼 것으로 보고 가까운 해로 고친다
+        //   (12/31에 만든 '2026년 1월 1일' 시트 → 2027-01-01)
+        let y = m[1] ? Number(m[1]) : inferYear(+m[2], +m[3]);
+        if(m[1]){
+          const near = inferYear(+m[2], +m[3]);
+          if(y !== near && Math.abs(new Date(y, +m[2]-1, +m[3]) - new Date()) > 183*86400000) y = near;
+        }
         const mo = String(m[2]).padStart(2,'0');
         const d  = String(m[3]).padStart(2,'0');
         return `${y}-${mo}-${d}`;
@@ -3269,7 +3289,7 @@ function runVerification(){
     if(!fileDate){
       const m2 = String(src.sheetName||'').match(/(\d{1,2})[_\-.월\s]+(\d{1,2})/);
       if(m2){
-        const yr = baseDate ? Number(baseDate.split('-')[0]) : new Date().getFullYear();
+        const yr = inferYear(+m2[1], +m2[2], baseDate || state.date);
         const cand = `${yr}-${String(m2[1]).padStart(2,'0')}-${String(m2[2]).padStart(2,'0')}`;
         if(!isNaN(new Date(cand).getTime())){ fileDate = cand; dsrc = '시트 이름'; }
       }

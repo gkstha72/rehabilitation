@@ -2552,6 +2552,20 @@ function getColOverride(colHeaders, r, c){
   return best;
 }
 
+// 연도 없는 'M월 D일'·'MM_DD'의 연도: 기준일(없으면 오늘)에 가장 가까운 해.
+//   (12/31에 '1월 1일' 시트를 올리면 올해 1/1이 아니라 내년 1/1)
+function inferYear(mo, d, ref){
+  let base = ref ? new Date(String(ref).length === 10 ? ref + 'T00:00:00' : ref) : new Date();
+  if(isNaN(base.getTime())) base = new Date();
+  const y = base.getFullYear();
+  let best = y, bestDiff = Infinity;
+  for(const cy of [y - 1, y, y + 1]){
+    const diff = Math.abs(new Date(cy, mo - 1, d) - base);
+    if(diff < bestDiff){ bestDiff = diff; best = cy; }
+  }
+  return best;
+}
+
 // 엑셀 상단(보통 A1)에서 'YYYY년 MM월 DD일' 날짜를 추출 → 'YYYY-MM-DD'
 function extractSheetDate(ws, range){
   const maxR = Math.min(range.s.r + 6, range.e.r);
@@ -2564,7 +2578,13 @@ function extractSheetDate(ws, range){
       if(!cell || typeof cell.v !== 'string') continue;
       const m = cell.v.match(RX);
       if(m){
-        const y  = m[1] ? m[1] : String(new Date().getFullYear());
+        // 연도가 적혀 있어도 오늘과 반년 넘게 떨어지면 새해에 연도를 안 바꾼 것으로 보고 가까운 해로 고친다
+        //   (12/31에 만든 '2026년 1월 1일' 시트 → 2027-01-01)
+        let y = m[1] ? Number(m[1]) : inferYear(+m[2], +m[3]);
+        if(m[1]){
+          const near = inferYear(+m[2], +m[3]);
+          if(y !== near && Math.abs(new Date(y, +m[2]-1, +m[3]) - new Date()) > 183*86400000) y = near;
+        }
         const mo = String(m[2]).padStart(2,'0');
         const d  = String(m[3]).padStart(2,'0');
         return `${y}-${mo}-${d}`;
@@ -2722,9 +2742,7 @@ function runVerification(){
       if(!fd){
         const m2 = sn.match(/(\d{1,2})[_\-.월\s]+(\d{1,2})/);
         if(m2){
-          const yr = (dayInfo[day] && dayInfo[day].iso)
-            ? Number(dayInfo[day].iso.split('-')[0])
-            : (state.date ? Number(state.date.split('-')[0]) : new Date().getFullYear());
+          const yr = inferYear(+m2[1], +m2[2], (dayInfo[day] && dayInfo[day].iso) || state.date);
           const cand = `${yr}-${String(m2[1]).padStart(2,'0')}-${String(m2[2]).padStart(2,'0')}`;
           if(!isNaN(new Date(cand).getTime())){ fd = cand; src = '시트 이름'; }
         }
@@ -3300,7 +3318,7 @@ function autoFillFromWorkbook(wb, ev){
         if(!iso){
           const m2 = sn.match(/(\d{1,2})[_\-.월\s]+(\d{1,2})/);
           if(m2){
-            const yr = state.date ? Number(state.date.split('-')[0]) : new Date().getFullYear();
+            const yr = inferYear(+m2[1], +m2[2], state.date);
             const mo = String(m2[1]).padStart(2,'0'), dd = String(m2[2]).padStart(2,'0');
             const cand = `${yr}-${mo}-${dd}`;
             if(!isNaN(new Date(cand).getTime())){
